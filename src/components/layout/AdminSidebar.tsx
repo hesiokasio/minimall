@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronRight, ChevronLeft, LogOut } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ChevronUp, LogOut } from 'lucide-react';
 import { createClient } from '../../utils/supabase/client';
 
 interface AdminSidebarProps {
@@ -17,6 +17,8 @@ export default function AdminSidebar({ navGroups }: AdminSidebarProps) {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>('Loading...');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const getAdminUser = async () => {
@@ -27,6 +29,16 @@ export default function AdminSidebar({ navGroups }: AdminSidebarProps) {
     };
     getAdminUser();
   }, [supabase]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -54,9 +66,6 @@ export default function AdminSidebar({ navGroups }: AdminSidebarProps) {
             <div className="overflow-hidden">
               <div className="text-sm font-semibold tracking-tight text-zinc-900 leading-none">
                 MINIMALL OS
-              </div>
-              <div className="text-[11px] text-zinc-500 mt-1 truncate">
-                Commercial Retail Cloud
               </div>
             </div>
           )}
@@ -106,43 +115,75 @@ export default function AdminSidebar({ navGroups }: AdminSidebarProps) {
         ))}
       </nav>
 
-      {/* Admin Profile Card, Sign Out & Collapse Button */}
-      <div className="p-3 border-t border-zinc-200/70 space-y-2">
-        <div
-          className={`flex items-center gap-3 p-2.5 rounded-xl bg-zinc-50/80 border border-zinc-200/60 ${
-            sidebarCollapsed ? 'justify-center' : ''
-          }`}
-        >
-          <div className="w-8 h-8 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center shrink-0 uppercase">
-            {adminEmail !== 'Loading...' ? adminEmail.substring(0, 2) : 'SA'}
-          </div>
-          {!sidebarCollapsed && (
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-zinc-900 truncate">
-                Super Admin
-              </div>
-              <div className="text-[11px] text-zinc-500 truncate mt-0.5">
-                {adminEmail}
-              </div>
+      {/* Admin Profile Dropdown & Collapse Button */}
+      <div className="p-2.5 border-t border-zinc-200/70 space-y-2">
+        <div className="relative" ref={profileMenuRef}>
+          {profileMenuOpen && (
+            <div
+              className={`absolute bottom-full mb-2 bg-white border border-zinc-200/80 rounded-xl shadow-lg p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 ${
+                sidebarCollapsed ? 'left-0 w-48' : 'left-0 right-0'
+              }`}
+            >
+              {sidebarCollapsed && (
+                <div className="px-2.5 py-2 border-b border-zinc-100 mb-1">
+                  <p className="text-xs font-bold text-zinc-900 truncate">Super Admin</p>
+                  <p className="text-[10px] text-zinc-500 truncate">{adminEmail}</p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  handleSignOut();
+                }}
+                className="w-full flex items-center gap-2 py-2 px-2.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span>Sign Out</span>
+              </button>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            title={sidebarCollapsed ? 'Super Admin' : undefined}
+            className={`w-full rounded-xl border transition-colors cursor-pointer flex items-center ${
+              profileMenuOpen
+                ? 'bg-zinc-100/80 border-zinc-300/80'
+                : 'bg-zinc-50/80 border-zinc-200/60 hover:bg-zinc-100/70 hover:border-zinc-300/70'
+            } ${sidebarCollapsed ? 'p-1.5 justify-center' : 'p-2.5 gap-3 text-left'}`}
+          >
+            <div className="w-8 h-8 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center shrink-0 uppercase">
+              {adminEmail !== 'Loading...' ? adminEmail.substring(0, 2) : 'SA'}
+            </div>
+
+            {!sidebarCollapsed && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-zinc-900 truncate">
+                    Super Admin
+                  </div>
+                  <div className="text-[11px] text-zinc-500 truncate mt-0.5">
+                    {adminEmail}
+                  </div>
+                </div>
+                <ChevronUp
+                  className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
+                    profileMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </>
+            )}
+          </button>
         </div>
 
         <button
-          onClick={handleSignOut}
-          title={sidebarCollapsed ? 'Sign Out' : undefined}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer ${
-            sidebarCollapsed ? 'justify-center' : ''
-          }`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {!sidebarCollapsed && <span>Sign Out</span>}
-        </button>
-
-        <button
           suppressHydrationWarning
+          type="button"
           onClick={() => setSidebarCollapsed((c) => !c)}
-          className="w-full flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}

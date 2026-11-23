@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -12,7 +12,8 @@ import {
   ChevronRight,
   ChevronLeft,
   CreditCard,
-  LogOut
+  LogOut,
+  ChevronUp
 } from 'lucide-react';
 import { createClient } from '../../utils/supabase/client';
 
@@ -39,6 +40,10 @@ export default function VendorSidebar() {
   const [storeName, setStoreName] = useState('Vendor Shop');
   const [vendorEmail, setVendorEmail] = useState('');
 
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  
   // گرفتن اطلاعات واقعی از سرور هنگام لود سایدبار و ساخت فروشگاه خودکار
   useEffect(() => {
     const fetchSidebarData = async () => {
@@ -80,6 +85,17 @@ export default function VendorSidebar() {
 
     fetchSidebarData();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+  
   // تابع خروج از حساب کاربری
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -126,9 +142,6 @@ export default function VendorSidebar() {
             <div className="overflow-hidden">
               <div className="text-sm font-semibold tracking-tight text-zinc-900 leading-none">
                 VENDOR PANEL
-              </div>
-              <div className="text-[11px] text-zinc-500 mt-1 truncate">
-                {storeName}
               </div>
             </div>
           )}
@@ -178,33 +191,72 @@ export default function VendorSidebar() {
         ))}
       </nav>
 
-      {/* Profile, Sign Out & Collapse Button */}
+      {/* Profile Dropdown & Collapse Button */}
       <div className="p-2.5 border-t border-zinc-200/70 space-y-2">
-        {!sidebarCollapsed && (
-          <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200/60 flex items-center gap-3">
-             <div className="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-               {storeName.charAt(0).toUpperCase()}
-             </div>
-             <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-zinc-900 truncate">{storeName}</p>
-                <p className="text-[10px] text-zinc-500 truncate">{vendorEmail}</p>
-             </div>
-          </div>
-        )}
+        <div className="relative" ref={profileMenuRef}>
+          {/* منوی بازشونده رو به بالا */}
+          {profileMenuOpen && (
+            <div
+              className={`absolute bottom-full mb-2 bg-white border border-zinc-200/80 rounded-xl shadow-lg p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 ${
+                sidebarCollapsed ? 'left-0 w-48' : 'left-0 right-0'
+              }`}
+            >
+              {sidebarCollapsed && (
+                <div className="px-2.5 py-2 border-b border-zinc-100 mb-1">
+                  <p className="text-xs font-medium text-zinc-900 truncate">{storeName}</p>
+                  <p className="text-[10px] text-zinc-500 truncate">{vendorEmail}</p>
+                </div>
+              )}
 
-        {/* دکمه خروج فعال */}
-        <button
-          onClick={handleSignOut}
-          className="w-full flex items-center gap-2 py-2 px-2.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-          title="Sign Out"
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {!sidebarCollapsed && <span>Sign Out</span>}
-        </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  handleSignOut();
+                }}
+                className="w-full flex items-center gap-2 py-2 px-2.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+
+          {/* کارت پروفایل قابل کلیک با فلش کنار نام فروشگاه */}
+          <button
+            type="button"
+            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            title={sidebarCollapsed ? storeName : undefined}
+            className={`w-full rounded-lg border transition-colors cursor-pointer flex items-center ${
+              profileMenuOpen
+                ? 'bg-zinc-100/80 border-zinc-300/80'
+                : 'bg-zinc-50 border-zinc-200/60 hover:bg-zinc-100/70 hover:border-zinc-300/70'
+            } ${sidebarCollapsed ? 'p-1.5 justify-center' : 'p-2.5 gap-3 text-left'}`}
+          >
+            <div className="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              {storeName.charAt(0).toUpperCase()}
+            </div>
+
+            {!sidebarCollapsed && (
+              <>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-zinc-900 truncate">{storeName}</p>
+                  <p className="text-[10px] text-zinc-500 truncate">{vendorEmail}</p>
+                </div>
+                <ChevronUp
+                    className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
+                      profileMenuOpen ? 'rotate-180' : ''
+                   }`}
+                 />
+              </>
+            )}
+          </button>
+        </div>
 
         <button
+          type="button"
           onClick={() => setSidebarCollapsed((c) => !c)}
-          className="w-full flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
