@@ -44,10 +44,10 @@ export default function AdminDashboardLayout({
     products: 0,
     sections: 0,
     openTickets: 0,
+    unreadTickets: 0,
   });
-  const [openTicketsList, setOpenTicketsList] = useState<any[]>([]);
+  const [unreadTicketsList, setUnreadTicketsList] = useState<any[]>([]);
 
-  // ۱. بررسی لاگین بودن و داشتن نقش ادمین (قفل امنیتی پنل)
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -69,35 +69,44 @@ export default function AdminDashboardLayout({
     checkAuth();
   }, [router, supabase]);
 
-  // ۲. دریافت شمارنده‌های زنده و اعلانات تیکت‌های باز از دیتابیس
-  useEffect(() => {
-    async function fetchCountsAndAlerts() {
-      const [mallsRes, storesRes, productsRes, sectionsRes, ticketsRes] = await Promise.all([
+  const fetchCountsAndAlerts = async () => {
+    const [mallsRes, storesRes, productsRes, sectionsRes, openTicketsRes, unreadTicketsRes] =
+      await Promise.all([
         supabase.from('malls').select('*', { count: 'exact', head: true }),
         supabase.from('stores').select('*', { count: 'exact', head: true }),
         supabase.from('products').select('*', { count: 'exact', head: true }),
         supabase.from('home_sections').select('*', { count: 'exact', head: true }),
         supabase
           .from('support_tickets')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'open'),
+        supabase
+          .from('support_tickets')
           .select('id, subject, reference, created_at', { count: 'exact' })
-          .eq('status', 'open')
+          .eq('is_read_by_admin', false)
           .order('created_at', { ascending: false })
           .limit(5),
       ]);
 
-      setCounts({
-        malls: mallsRes.count || 0,
-        stores: storesRes.count || 0,
-        products: productsRes.count || 0,
-        sections: sectionsRes.count || 0,
-        openTickets: ticketsRes.count || 0,
-      });
-      setOpenTicketsList(ticketsRes.data || []);
-    }
+    setCounts({
+      malls: mallsRes.count || 0,
+      stores: storesRes.count || 0,
+      products: productsRes.count || 0,
+      sections: sectionsRes.count || 0,
+      openTickets: openTicketsRes.count || 0,
+      unreadTickets: unreadTicketsRes.count || 0,
+    });
+    setUnreadTicketsList(unreadTicketsRes.data || []);
+  };
+
+  useEffect(() => {
     fetchCountsAndAlerts();
+
+    const handleRefresh = () => fetchCountsAndAlerts();
+    window.addEventListener('tickets-updated', handleRefresh);
+    return () => window.removeEventListener('tickets-updated', handleRefresh);
   }, [pathname, supabase]);
 
-  // بستن منوی اعلانات با کلیک بیرون
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
@@ -107,6 +116,17 @@ export default function AdminDashboardLayout({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const markTicketAsRead = async (ticketId: string) => {
+    setNotifOpen(false);
+    setUnreadTicketsList((prev) => prev.filter((t) => t.id !== ticketId));
+    setCounts((prev) => ({ ...prev, unreadTickets: Math.max(0, prev.unreadTickets - 1) }));
+
+    await supabase
+      .from('support_tickets')
+      .update({ is_read_by_admin: true })
+      .eq('id', ticketId);
+  };
 
   const navGroups: NavGroup[] = [
     {
@@ -163,16 +183,10 @@ export default function AdminDashboardLayout({
   return (
     <html lang="en" dir="ltr">
       <body className="min-h-screen bg-[#FAFAFA] text-zinc-900 flex flex-col md:flex-row font-sans antialiased selection:bg-zinc-900 selection:text-white overflow-hidden">
-
         <AdminSidebar navGroups={navGroups} />
 
-        {/* Main Content Shell */}
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-
-          {/* Top Navigation Bar (استاندارد و مینیمال) */}
           <header className="h-16 bg-white/90 backdrop-blur-md border-b border-zinc-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 shrink-0 z-20">
-
-            {/* Left: Mobile Trigger + Breadcrumb */}
             <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
@@ -188,10 +202,7 @@ export default function AdminDashboardLayout({
               </div>
             </div>
 
-            {/* Right: Notifications Bell + Live Storefront Link */}
             <div className="flex items-center gap-2.5">
-
-              {/* Notifications Dropdown */}
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
@@ -200,9 +211,9 @@ export default function AdminDashboardLayout({
                   className="relative w-9 h-9 rounded-lg bg-white border border-zinc-200 hover:border-zinc-300 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition-colors cursor-pointer shadow-2xs"
                 >
                   <Bell className="w-4 h-4" />
-                  {counts.openTickets > 0 && (
+                  {counts.unreadTickets > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                      {counts.openTickets > 9 ? '9+' : counts.openTickets}
+                      {counts.unreadTickets > 9 ? '9+' : counts.unreadTickets}
                     </span>
                   )}
                 </button>
@@ -211,26 +222,26 @@ export default function AdminDashboardLayout({
                   <div className="absolute right-0 mt-2 w-80 bg-white border border-zinc-200/80 rounded-xl shadow-lg overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
                     <div className="px-4 py-3 border-b border-zinc-100 flex items-center justify-between">
                       <span className="text-xs font-semibold text-zinc-900">Notifications</span>
-                      {counts.openTickets > 0 && (
+                      {counts.unreadTickets > 0 && (
                         <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/60">
-                          {counts.openTickets} Open
+                          {counts.unreadTickets} Unread
                         </span>
                       )}
                     </div>
 
                     <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100">
-                      {openTicketsList.length === 0 ? (
+                      {unreadTicketsList.length === 0 ? (
                         <div className="p-6 text-center">
                           <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
                           <p className="text-xs font-medium text-zinc-700">All caught up!</p>
-                          <p className="text-[11px] text-zinc-400 mt-0.5">No open support tickets.</p>
+                          <p className="text-[11px] text-zinc-400 mt-0.5">No unread support tickets.</p>
                         </div>
                       ) : (
-                        openTicketsList.map((ticket) => (
+                        unreadTicketsList.map((ticket) => (
                           <Link
                             key={ticket.id}
                             href="/admin/tickets"
-                            onClick={() => setNotifOpen(false)}
+                            onClick={() => markTicketAsRead(ticket.id)}
                             className="flex items-start gap-3 px-4 py-3 hover:bg-zinc-50 transition-colors"
                           >
                             <div className="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center shrink-0 mt-0.5">
@@ -264,7 +275,6 @@ export default function AdminDashboardLayout({
                 )}
               </div>
 
-              {/* View Live Storefront */}
               <Link
                 href="/"
                 target="_blank"
@@ -273,17 +283,14 @@ export default function AdminDashboardLayout({
                 <span className="hidden sm:inline">Live Storefront</span>
                 <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
               </Link>
-
             </div>
           </header>
 
-          {/* Page Content */}
           <main className="flex-1 overflow-y-auto">
             {children}
           </main>
         </div>
 
-        {/* Mobile Slide-Over Drawer */}
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-50 md:hidden flex">
             <div className="fixed inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
@@ -343,7 +350,6 @@ export default function AdminDashboardLayout({
             </div>
           </div>
         )}
-
       </body>
     </html>
   );

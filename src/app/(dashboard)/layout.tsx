@@ -30,41 +30,45 @@ export default function DashboardLayout({
   const [repliedTickets, setRepliedTickets] = useState<any[]>([]);
   const notifRef = useRef<HTMLDivElement>(null);
 
+  const initVendorSession = async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      router.replace('/login/vendor');
+      return;
+    }
+
+    const [subRes, ticketsRes] = await Promise.all([
+      supabase
+        .from('subscriptions')
+        .select('status')
+        .eq('vendor_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle(),
+      supabase
+        .from('support_tickets')
+        .select('id, subject, status, admin_reply, created_at')
+        .eq('vendor_id', user.id)
+        .not('admin_reply', 'is', null)
+        .eq('is_read_by_vendor', false)
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ]);
+
+    setIsSubscribed(Boolean(subRes.data));
+    setRepliedTickets(ticketsRes.data || []);
+  };
+
   useEffect(() => {
-    const initVendorSession = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.replace('/login/vendor');
-        return;
-      }
-
-      const [subRes, ticketsRes] = await Promise.all([
-        supabase
-          .from('subscriptions')
-          .select('status')
-          .eq('vendor_id', user.id)
-          .eq('status', 'active')
-          .maybeSingle(),
-        supabase
-          .from('support_tickets')
-          .select('id, subject, status, admin_reply, created_at')
-          .eq('vendor_id', user.id)
-          .not('admin_reply', 'is', null)
-          .order('created_at', { ascending: false })
-          .limit(5),
-      ]);
-
-      setIsSubscribed(Boolean(subRes.data));
-      setRepliedTickets(ticketsRes.data || []);
-    };
-
     initVendorSession();
+
+    const handleRefresh = () => initVendorSession();
+    window.addEventListener('vendor-tickets-updated', handleRefresh);
+    return () => window.removeEventListener('vendor-tickets-updated', handleRefresh);
   }, [pathname, router, supabase]);
 
-  // بستن منوی اعلانات با کلیک بیرون
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
@@ -74,6 +78,16 @@ export default function DashboardLayout({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const markTicketAsRead = async (ticketId: string) => {
+    setNotifOpen(false);
+    setRepliedTickets((prev) => prev.filter((t) => t.id !== ticketId));
+
+    await supabase
+      .from('support_tickets')
+      .update({ is_read_by_vendor: true })
+      .eq('id', ticketId);
+  };
 
   const getBreadcrumbTitle = () => {
     if (!pathname || pathname === '/dashboard') return 'Overview';
@@ -96,7 +110,6 @@ export default function DashboardLayout({
           <VendorSidebar />
 
           <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-            {/* بنر وضعیت اشتراک */}
             {isSubscribed === false && (
               <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center justify-center gap-2 sm:px-6 z-30 shrink-0 transition-all duration-300">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
@@ -113,9 +126,7 @@ export default function DashboardLayout({
               </div>
             )}
 
-            {/* هدر استاندارد و مینیمال (هماهنگ با پنل ادمین) */}
             <header className="h-16 bg-white/90 backdrop-blur-md border-b border-zinc-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 shrink-0 z-20">
-              {/* Left: Mobile Trigger + Breadcrumb */}
               <div className="flex items-center gap-3 min-w-0">
                 <button className="md:hidden p-2 -ml-2 rounded-lg text-zinc-600 hover:bg-zinc-100">
                   <Menu className="w-5 h-5" />
@@ -128,9 +139,7 @@ export default function DashboardLayout({
                 </div>
               </div>
 
-              {/* Right: Notifications Bell + Live Storefront */}
               <div className="flex items-center gap-2.5">
-                {/* Notifications Dropdown */}
                 <div className="relative" ref={notifRef}>
                   <button
                     type="button"
@@ -178,7 +187,7 @@ export default function DashboardLayout({
                             <Link
                               key={ticket.id}
                               href="/dashboard/support"
-                              onClick={() => setNotifOpen(false)}
+                              onClick={() => markTicketAsRead(ticket.id)}
                               className="flex items-start gap-3 px-4 py-3 hover:bg-zinc-50 transition-colors"
                             >
                               <div className="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center shrink-0 mt-0.5">
@@ -208,7 +217,6 @@ export default function DashboardLayout({
                   )}
                 </div>
 
-                {/* View Live Storefront */}
                 <Link
                   href="/"
                   target="_blank"

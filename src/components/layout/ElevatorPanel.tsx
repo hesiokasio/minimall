@@ -4,52 +4,47 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Utensils } from 'lucide-react';
 
-export interface FloorItem {
+export interface ElevatorFloorItem {
   id: string;
-  code: string; 
-  level: number;
+  code: string;
   title: string;
-  category: string;
+  type?: 'retail' | 'food_court';
+  storeCount?: number;
 }
 
 interface ElevatorPanelProps {
-  activeFloor: number;
-  onFloorClick: (level: number) => void;
+  floors: ElevatorFloorItem[];
+  activeFloor: string;
+  onFloorClick: (floorCode: string) => void;
 }
 
-const defaultFloors: FloorItem[] = [
-  { id: 'fc', code: 'FC', level: 4, title: 'Food Court & Sky Lounge', category: 'Fine Dining & Cafes' },
-  { id: 'f3', code: '3', level: 3, title: 'Spatial & Tech', category: 'Audio & Architecture' },
-  { id: 'f2', code: '2', level: 2, title: 'Haute Couture', category: 'Runway & Tailoring' },
-  { id: 'f1', code: '1', level: 1, title: 'Ready To Wear', category: 'Everyday Luxury' },
-  { id: 'gf', code: 'GF', level: 0, title: 'Grand Hall & Atrium', category: 'Flagship Showcase' },
-  { id: 'b1', code: '-1', level: -1, title: 'Basement Gallery', category: 'Vault & Archive' },
-];
+export default function ElevatorPanel({
+  floors = [],
+  activeFloor,
+  onFloorClick,
+}: ElevatorPanelProps) {
+  const [hoveredFloor, setHoveredFloor] = useState<string | null>(null);
 
-export default function ElevatorPanel({ activeFloor = 1, onFloorClick }: ElevatorPanelProps) {
-  const [hoveredFloor, setHoveredFloor] = useState<number | null>(null);
+  if (!floors.length) return null;
 
   return (
     <div className="fixed right-2 md:right-5 top-1/2 -translate-y-1/2 z-50 flex items-center select-none font-sans pointer-events-auto">
-      
-      {/* کپسول شیشه‌ای فوق‌باریک */}
       <div className="flex flex-col items-center bg-white/40 backdrop-blur-2xl border border-white/60 py-4 px-1.5 md:px-2 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
-        
         <div className="flex flex-col gap-1.5 relative">
-          {defaultFloors.map((floor) => {
-            const isActive = activeFloor === floor.level;
-            const isHovered = hoveredFloor === floor.level;
+          {floors.map((floor) => {
+            const isActive = activeFloor === floor.code;
+            const isHovered = hoveredFloor === floor.code;
+            const isFoodCourt = floor.type === 'food_court' || floor.code.toUpperCase().startsWith('FC');
 
             return (
               <div key={floor.id} className="relative flex items-center justify-center">
-                
                 <button
-                  onClick={() => onFloorClick(floor.level)}
-                  onMouseEnter={() => setHoveredFloor(floor.level)}
+                  type="button"
+                  onClick={() => onFloorClick(floor.code)}
+                  onMouseEnter={() => setHoveredFloor(floor.code)}
                   onMouseLeave={() => setHoveredFloor(null)}
                   className="cursor-pointer relative w-7 h-8 md:w-8 md:h-10 rounded-full flex flex-col items-center justify-center focus:outline-none transition-transform active:scale-90"
                 >
-                  {/* دایره مشکی فعال (کوچک‌تر و ظریف‌تر شده) */}
                   {isActive && (
                     <motion.div
                       layoutId="active-floor-indicator"
@@ -58,28 +53,41 @@ export default function ElevatorPanel({ activeFloor = 1, onFloorClick }: Elevato
                     />
                   )}
 
-                  {/* لیبل‌ها */}
                   <div className="relative z-10 flex flex-col items-center justify-center leading-none mt-0.5">
-                    {floor.code === 'FC' ? (
+                    {isFoodCourt ? (
                       <div className="flex flex-col items-center gap-[3px]">
-                        <Utensils size={9} strokeWidth={isActive ? 2.5 : 1.5} className={isActive ? 'text-white' : 'text-black/50'} />
-                        <span className={`text-[6px] font-bold tracking-tighter font-mono ${isActive ? 'text-white' : 'text-black/40'}`}>
-                          FC
+                        <Utensils
+                          size={9}
+                          strokeWidth={isActive ? 2.5 : 1.5}
+                          className={isActive ? 'text-white' : 'text-black/50'}
+                        />
+                        <span
+                          className={`text-[6px] font-bold tracking-tighter font-mono ${
+                            isActive ? 'text-white' : 'text-black/40'
+                          }`}
+                        >
+                          {floor.code}
                         </span>
                       </div>
                     ) : (
                       <>
-                        <span className={`text-[9.5px] md:text-[11px] font-mono font-bold transition-colors ${isActive ? 'text-white' : 'text-black/60 hover:text-black'}`}>
+                        <span
+                          className={`text-[9.5px] md:text-[11px] font-mono font-bold transition-colors ${
+                            isActive ? 'text-white' : 'text-black/60 hover:text-black'
+                          }`}
+                        >
                           {floor.code}
                         </span>
-                        {/* نقطه ظریف زیر شماره */}
-                        <span className={`w-[2px] h-[2px] rounded-full mt-1 transition-colors ${isActive ? 'bg-white' : 'bg-black/15'}`} />
+                        <span
+                          className={`w-[2px] h-[2px] rounded-full mt-1 transition-colors ${
+                            isActive ? 'bg-white' : 'bg-black/15'
+                          }`}
+                        />
                       </>
                     )}
                   </div>
                 </button>
 
-                {/* تابلوی راهنما (فقط در دسکتاپ و با طراحی دارک‌گلس) */}
                 <AnimatePresence>
                   {isHovered && (
                     <motion.div
@@ -94,18 +102,17 @@ export default function ElevatorPanel({ activeFloor = 1, onFloorClick }: Elevato
                           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/15 text-white font-bold tracking-widest">
                             {floor.code}
                           </span>
-                          <span className="text-xs font-bold uppercase tracking-tight">
+                          <span className="text-xs font-bold tracking-tight">
                             {floor.title}
                           </span>
                         </div>
                         <span className="text-[9px] text-white/50 tracking-wider font-light mt-0.5">
-                          {floor.category}
+                          {isFoodCourt ? 'Food Court & Dining' : `${floor.storeCount ?? 0} Stores`}
                         </span>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
-
               </div>
             );
           })}

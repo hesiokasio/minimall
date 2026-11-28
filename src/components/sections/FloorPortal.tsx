@@ -2,62 +2,87 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDownRight, Compass } from 'lucide-react';
 import { Floor } from '../../types';
 
+interface DynamicFloor extends Floor {
+  code?: string;
+  type?: 'retail' | 'food_court';
+}
+
 interface FloorPortalProps {
-  floor: Floor;
+  floor: DynamicFloor;
   levelNumber: number;
 }
 
 export default function FloorPortal({ floor, levelNumber }: FloorPortalProps) {
   const brandNames = floor.stores ? floor.stores.map((s) => s.name) : [];
+  const rawCode = floor.code ? String(floor.code).trim() : String(levelNumber);
+  const upperCode = rawCode.toUpperCase();
+  const storeCount = brandNames.length < 10 ? `0${brandNames.length}` : `${brandNames.length}`;
+  const isFoodCourt = floor.type === 'food_court' || upperCode.startsWith('FC');
+
+  const getFloorLabel = () => {
+    if (isFoodCourt) return 'Food Court';
+    if (upperCode === 'GF' || rawCode === '0') return 'Ground Floor';
+    if (rawCode.startsWith('-')) return 'Basement';
+    return 'Floor';
+  };
+
+  const floorLabel = getFloorLabel();
 
   return (
-    <div className="relative w-full py-4 md:py-6 pl-4 md:pl-12 lg:pl-20 pr-4 md:pr-20 my-2 select-none overflow-hidden">
-      {/* خط راهنمای فوق‌باریک */}
-      <div className="w-full flex items-center gap-4 mb-3 opacity-40">
-        <div className="flex items-center gap-1.5 text-[8px] md:text-[9px] font-mono uppercase tracking-[0.25em] text-black">
-          <Compass size={10} className="animate-spin" style={{ animationDuration: '14s' }} />
-          <span>ZONE_TRANSIT // 0{levelNumber}</span>
-        </div>
-        <div className="h-[1px] flex-1 bg-gradient-to-r from-black/20 via-black/10 to-transparent" />
+    <div
+      className={`relative w-full pl-4 md:pl-12 lg:pl-20 pr-4 md:pr-28 pb-6 md:pb-8 select-none ${
+        levelNumber > 1 ? 'pt-16 md:pt-28' : 'pt-6 md:pt-10'
+      }`}
+    >
+      <motion.div
+        initial={{ scaleX: 0 }}
+        whileInView={{ scaleX: 1 }}
+        viewport={{ once: true, amount: 0.5 }}
+        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        style={{ transformOrigin: 'left' }}
+        className="w-full h-[1px] bg-black/80"
+      />
+
+      <div className="flex items-center justify-between pt-3 pb-6 md:pb-8 text-[9px] md:text-[10px] font-mono uppercase tracking-[0.25em] text-black/45">
+        <span>{isFoodCourt ? `Zone ${rawCode}` : `Level ${rawCode}`}</span>
+        <span>{storeCount} {brandNames.length === 1 ? 'Store' : 'Stores'}</span>
       </div>
 
-      {/* پلاک نام طبقه و برندها */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-l-2 border-black/80 pl-4 py-1">
-        <div>
-          <div className="flex items-baseline gap-3">
-            <span className="text-2xl md:text-3xl font-black font-mono tracking-tighter text-black/20 leading-none">
-              0{levelNumber}F
-            </span>
-            <motion.h2 
-              initial={{ opacity: 0, x: -8 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4 }}
-              className="text-lg md:text-2xl font-bold uppercase tracking-tight text-black leading-none"
-            >
-              {floor.title}
-            </motion.h2>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-end gap-3.5 md:gap-5"
+        >
+          <span className="text-6xl sm:text-7xl md:text-[5.5rem] font-extralight tracking-tighter text-black leading-[0.82] tabular-nums uppercase">
+            {rawCode}
+          </span>
+
+          <div className="pb-1">
+            <h2 className="text-sm md:text-base font-bold uppercase tracking-[0.22em] text-black leading-none">
+              {floorLabel}
+            </h2>
+            <p className="text-[9px] md:text-[10px] font-mono uppercase tracking-[0.2em] text-black/45 mt-2">
+              {isFoodCourt ? 'Dining & Cafes' : 'Curated Department'}
+            </p>
           </div>
-          <p className="text-black/50 text-[8px] md:text-[10px] tracking-[0.15em] uppercase mt-1">
-            Curated Directory & Department Showcase
-          </p>
-        </div>
+        </motion.div>
 
         {brandNames.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[8px] md:text-[9px] font-mono uppercase tracking-widest text-black/40 flex items-center gap-1">
-              <ArrowDownRight size={10} /> Brands:
-            </span>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pb-1 md:max-w-md md:justify-end">
             {brandNames.map((brand, i) => (
-              <span 
-                key={i} 
-                className="px-2 py-0.5 rounded-full bg-black/[0.04] border border-black/5 text-black/80 text-[8px] md:text-[9px] font-medium"
-              >
-                {brand}
-              </span>
+              <React.Fragment key={i}>
+                <span className="text-[10px] md:text-xs font-medium tracking-wide uppercase text-black/70">
+                  {brand}
+                </span>
+                {i < brandNames.length - 1 && (
+                  <span className="text-black/25 text-[10px]">/</span>
+                )}
+              </React.Fragment>
             ))}
           </div>
         )}

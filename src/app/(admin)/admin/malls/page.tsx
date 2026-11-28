@@ -3,14 +3,13 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
-  Plus, Search, Building2, Trash2, CheckCircle2, 
-  XCircle, Eye, Store, ChevronDown, Loader2, X
+  Plus, Search, Building2, Trash2, CheckCircle2,
+  XCircle, Eye, Store, ChevronDown, Pencil
 } from 'lucide-react';
 import { createClient } from '../../../../utils/supabase/client';
 
-// 🟢 ۱. وارد کردن کامپوننت‌های مشترک
 import AddMallModal from '../../../../components/modals/AddMallModal';
-import TablePagination from '../../../../components/layout/TablePagination'; 
+import TablePagination from '../../../../components/layout/TablePagination';
 
 const MALL_ZONES = [
   'North (شمال شهر)',
@@ -20,22 +19,13 @@ const MALL_ZONES = [
   'South (جنوب)',
 ];
 
-const MALL_CATEGORIES = [
-  'Mixed Luxury & Retail (مرکز خرید جامع)',
-  'Apparel & Fashion (بورس پوشاک و مد)',
-  'Electronics & Mobile (بورس دیجیتال و موبایل)',
-  'Construction & Interior (بورس ساختمان و دکوراسیون)',
-  'Jewelry & Gold (بورس طلا و جواهر)',
-  'Home & Kitchen (بورس لوازم خانگی)',
-];
-
 export default function MallsDirectoryPage() {
   const supabase = createClient();
   const [malls, setMalls] = useState<any[]>([]);
   const [stores, setStores] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   const [totalMallsCount, setTotalMallsCount] = useState(0);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,6 +37,7 @@ export default function MallsDirectoryPage() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingMall, setEditingMall] = useState<any | null>(null);
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -80,7 +71,7 @@ export default function MallsDirectoryPage() {
     const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
     const { error } = await supabase.from('malls').update({ status: newStatus }).eq('id', mallId);
     if (!error) {
-      setMalls(malls.map(m => m.id === mallId ? { ...m, status: newStatus } : m));
+      setMalls(malls.map((m) => (m.id === mallId ? { ...m, status: newStatus } : m)));
     }
   };
 
@@ -88,18 +79,33 @@ export default function MallsDirectoryPage() {
     if (window.confirm(`Are you sure you want to delete "${mallName}"? This action cannot be undone.`)) {
       const { error } = await supabase.from('malls').delete().eq('id', mallId);
       if (!error) {
-        setMalls(malls.filter(m => m.id !== mallId));
-        setTotalMallsCount(prev => prev - 1); 
+        setMalls(malls.filter((m) => m.id !== mallId));
+        setTotalMallsCount((prev) => prev - 1);
       } else {
         alert('Error deleting mall. Ensure no stores are attached to it first.');
       }
     }
   };
 
+  const openCreateModal = () => {
+    setEditingMall(null);
+    setIsAddModalOpen(true);
+  };
+
+  const openEditModal = (mall: any) => {
+    setEditingMall(mall);
+    setIsAddModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsAddModalOpen(false);
+    setEditingMall(null);
+  };
+
   const filteredMalls = useMemo(() => {
-    let result = malls.filter((mall) => {
-      const matchesSearch = 
-        mall.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    const result = malls.filter((mall) => {
+      const matchesSearch =
+        mall.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         mall.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         mall.city?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'all' || mall.status === statusFilter;
@@ -137,7 +143,6 @@ export default function MallsDirectoryPage() {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
@@ -145,16 +150,16 @@ export default function MallsDirectoryPage() {
               Malls Directory
             </h1>
             <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 border border-zinc-200 text-[11px] font-medium text-zinc-600">
-              {totalMallsCount} Total 
+              {totalMallsCount} Total
             </span>
           </div>
           <p className="text-sm text-zinc-500 mt-1">
             Manage shopping malls, commercial floor structures, and tenant occupancy.
           </p>
         </div>
-        <button 
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        <button
+          onClick={openCreateModal}
+          className="inline-flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Mall
@@ -165,8 +170,8 @@ export default function MallsDirectoryPage() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
           <div className="relative lg:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Search by mall name, street address, or city..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -175,13 +180,13 @@ export default function MallsDirectoryPage() {
           </div>
 
           <div className="relative">
-            <select 
+            <select
               value={zoneFilter}
               onChange={(e) => setZoneFilter(e.target.value)}
               className="w-full appearance-none pl-3 pr-8 py-2 text-[13px] border border-zinc-200 rounded-lg focus:outline-none bg-white text-zinc-700 truncate"
             >
               <option value="all">All Zones</option>
-              {MALL_ZONES.map(z => (
+              {MALL_ZONES.map((z) => (
                 <option key={z} value={z}>{z.split(' (')[0]}</option>
               ))}
             </select>
@@ -189,7 +194,7 @@ export default function MallsDirectoryPage() {
           </div>
 
           <div className="relative">
-            <select 
+            <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="w-full appearance-none pl-3 pr-8 py-2 text-[13px] border border-zinc-200 rounded-lg focus:outline-none bg-white text-zinc-700"
@@ -206,9 +211,9 @@ export default function MallsDirectoryPage() {
           <span className="text-[13px] text-zinc-500">
             Showing <strong className="text-zinc-900 font-semibold">{filteredMalls.length}</strong> of <strong className="text-zinc-900 font-semibold">{totalMallsCount}</strong> malls
           </span>
-          
+
           <div className="relative w-48">
-            <select 
+            <select
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value)}
               className="w-full appearance-none pl-3 pr-8 py-1.5 text-[13px] border border-zinc-200 rounded-md focus:outline-none bg-white text-zinc-700 font-medium"
@@ -246,12 +251,15 @@ export default function MallsDirectoryPage() {
                 </tr>
               ) : (
                 paginatedMalls.map((mall) => {
-                  const mallStores = stores.filter(s => s.mall_id === mall.id);
-                  const activeStoresCount = mallStores.filter(s => s.status === 'active').length;
+                  const mallStores = stores.filter((s) => s.mall_id === mall.id);
+                  const activeStoresCount = mallStores.filter((s) => s.status === 'active').length;
                   const totalStoresCount = mallStores.length;
-                  
-                  const storeIds = mallStores.map(s => s.id);
-                  const mallProductsCount = products.filter(p => storeIds.includes(p.store_id)).length;
+
+                  const storeIds = mallStores.map((s) => s.id);
+                  const mallProductsCount = products.filter((p) => storeIds.includes(p.store_id)).length;
+                  const floorCount = Array.isArray(mall.floors_layout) && mall.floors_layout.length > 0
+                    ? mall.floors_layout.length
+                    : (mall.floors || 1);
 
                   return (
                     <tr key={mall.id} className="hover:bg-zinc-50/50 transition-colors group">
@@ -261,12 +269,16 @@ export default function MallsDirectoryPage() {
                             {mall.image_url ? (
                               <img src={mall.image_url} alt={mall.name} className="w-full h-full object-cover" />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center text-zinc-400"><Building2 size={18} /></div>
+                              <div className="w-full h-full flex items-center justify-center text-zinc-400">
+                                <Building2 size={18} />
+                              </div>
                             )}
                           </div>
                           <div className="min-w-0">
                             <div className="font-semibold text-zinc-900 truncate">{mall.name}</div>
-                            <div className="text-[11px] text-zinc-400 mt-0.5 truncate font-mono">MALL-{mall.id.split('-')[0].toUpperCase()}</div>
+                            <div className="text-[11px] text-zinc-400 mt-0.5 truncate font-mono">
+                              MALL-{mall.id.split('-')[0].toUpperCase()}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -280,7 +292,7 @@ export default function MallsDirectoryPage() {
 
                       <td className="px-5 py-4">
                         <span className="inline-flex items-center justify-center px-2 py-1 bg-zinc-100 rounded text-xs font-medium text-zinc-700">
-                          {mall.floors || 1} Floors
+                          {floorCount} Floors
                         </span>
                       </td>
 
@@ -313,38 +325,47 @@ export default function MallsDirectoryPage() {
 
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Link 
-                            href={`/mall/${mall.id}`} 
+                          <Link
+                            href={`/mall/${mall.id}`}
                             target="_blank"
                             title="View Mall in Storefront"
                             className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors"
                           >
                             <Eye className="w-4 h-4" />
                           </Link>
-                          <Link 
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(mall)}
+                            title="Edit Mall & Floors"
+                            className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <Link
                             href={`/admin/stores?mall=${mall.id}`}
                             title="Manage Stores in this Mall"
                             className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors"
                           >
                             <Store className="w-4 h-4" />
                           </Link>
-                          <button 
+                          <button
+                            type="button"
                             onClick={() => toggleMallStatus(mall.id, mall.status)}
                             title={mall.status === 'active' ? 'Deactivate Mall' : 'Activate Mall'}
-                            className="p-1.5 text-zinc-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition-colors"
+                            className="p-1.5 text-zinc-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition-colors cursor-pointer"
                           >
                             {mall.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
                           </button>
-                          <button 
+                          <button
+                            type="button"
                             onClick={() => deleteMall(mall.id, mall.name)}
                             title="Delete Mall"
-                            className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                            className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
-
                     </tr>
                   );
                 })
@@ -352,8 +373,7 @@ export default function MallsDirectoryPage() {
             </tbody>
           </table>
         </div>
-        
-        {/* 🟢 ۲. استفاده از کامپوننت مشترک صفحه‌بندی */}
+
         <TablePagination
           totalItems={filteredMalls.length}
           currentPage={currentPage}
@@ -361,20 +381,19 @@ export default function MallsDirectoryPage() {
           onPageChange={setCurrentPage}
           onItemsPerPageChange={setItemsPerPage}
         />
-        
       </div>
 
       {isAddModalOpen && (
-        <AddMallModal 
-          supabase={supabase} 
-          onClose={() => setIsAddModalOpen(false)}
+        <AddMallModal
+          supabase={supabase}
+          editingMall={editingMall}
+          onClose={closeModal}
           onSuccess={() => {
-            setIsAddModalOpen(false);
+            closeModal();
             fetchData();
           }}
         />
       )}
-
     </div>
   );
 }
