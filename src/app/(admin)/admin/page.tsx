@@ -3,17 +3,31 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
-  Building2, Store, Package, LayoutTemplate, Plus, ArrowUpRight,
-  ArrowDownRight, HelpCircle, Database, ChevronRight, CheckCircle2,
-  RefreshCw, ArrowRight, X, UploadCloud, Loader2
+  Store,
+  Package,
+  LayoutTemplate,
+  Plus,
+  ArrowUpRight,
+  ArrowDownRight,
+  HelpCircle,
+  Database,
+  ChevronRight,
+  CheckCircle2,
+  RefreshCw,
+  ArrowRight,
+  X,
 } from 'lucide-react';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip as RechartsTooltip, ResponsiveContainer
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
 } from 'recharts';
 import { createClient } from '../../../utils/supabase/client';
 
-// 🟢 فراخوانی مودال‌ها از پوشه کامپوننت‌ها
 import AddMallModal from '../../../components/modals/AddMallModal';
 import AddStoreModal from '../../../components/modals/AddStoreModal';
 import AddProductModal from '../../../components/modals/AddProductModal';
@@ -36,17 +50,28 @@ const DEMO_SALES_SERIES: Record<string, any[]> = {
   ],
 };
 
-const KpiCard = ({ label, value, subtext, trend, trendUp = true, tooltip, sparkline, href }: any) => {
+const KpiCard = ({
+  label,
+  value,
+  subtext,
+  trend,
+  trendUp = true,
+  tooltip,
+  sparkline,
+  href,
+}: any) => {
   const [showTip, setShowTip] = useState(false);
 
   const content = (
-    <div className="group relative bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-5 transition-all duration-150 hover:border-zinc-300 hover:shadow-sm h-full flex flex-col justify-between">
+    <div className="group relative bg-white border border-zinc-200/80 rounded-xl p-3.5 sm:p-5 transition-all duration-150 hover:border-zinc-300 hover:shadow-sm h-full flex flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-xs font-medium text-zinc-500 tracking-tight">{label}</span>
+        <div className="flex items-center justify-between gap-2 mb-1.5 sm:mb-2">
+          <span className="text-[11px] sm:text-xs font-medium text-zinc-500 tracking-tight truncate">
+            {label}
+          </span>
           {tooltip && (
             <div
-              className="relative"
+              className="relative hidden sm:block shrink-0"
               onMouseEnter={() => setShowTip(true)}
               onMouseLeave={() => setShowTip(false)}
             >
@@ -60,17 +85,21 @@ const KpiCard = ({ label, value, subtext, trend, trendUp = true, tooltip, sparkl
           )}
         </div>
 
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">
+        <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+          <div className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">
             {value}
           </div>
           {trend && (
             <span
-              className={`inline-flex items-center gap-0.5 text-xs font-medium px-1.5 py-0.5 rounded ${
+              className={`inline-flex items-center gap-0.5 text-[10px] sm:text-xs font-medium px-1.5 py-0.5 rounded whitespace-nowrap ${
                 trendUp ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50'
               }`}
             >
-              {trendUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+              {trendUp ? (
+                <ArrowUpRight className="w-3 h-3 shrink-0" />
+              ) : (
+                <ArrowDownRight className="w-3 h-3 shrink-0" />
+              )}
               {trend}
             </span>
           )}
@@ -78,9 +107,9 @@ const KpiCard = ({ label, value, subtext, trend, trendUp = true, tooltip, sparkl
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className="text-xs text-zinc-500 truncate">{subtext}</span>
+        <span className="text-[11px] sm:text-xs text-zinc-500 truncate">{subtext}</span>
         {sparkline && (
-          <div className="flex items-end gap-0.5 h-4 shrink-0">
+          <div className="hidden sm:flex items-end gap-0.5 h-4 shrink-0">
             {sparkline.map((val: number, idx: number) => (
               <div
                 key={idx}
@@ -101,9 +130,8 @@ export default function SuperAdminDashboard() {
   const supabase = createClient();
 
   const [isLoading, setIsLoading] = useState(true);
-  
   const [counts, setCounts] = useState({ malls: 0, stores: 0, products: 0, sections: 0 });
-  
+
   const [malls, setMalls] = useState<any[]>([]);
   const [stores, setStores] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -127,10 +155,25 @@ export default function SuperAdminDashboard() {
     setIsLoading(true);
     try {
       const [mallsRes, storesRes, productsRes, sectionsRes, itemsRes] = await Promise.all([
-        supabase.from('malls').select('*', { count: 'exact' }).order('created_at', { ascending: false }).limit(100),
-        supabase.from('stores').select('*', { count: 'exact' }).order('created_at', { ascending: false }).limit(100),
-        supabase.from('products').select('*', { count: 'exact' }).order('created_at', { ascending: false }).limit(100),
-        supabase.from('home_sections').select('*', { count: 'exact' }).order('sort_order', { ascending: true }),
+        supabase
+          .from('malls')
+          .select('*', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(100),
+        supabase
+          .from('stores')
+          .select('*', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(100),
+        supabase
+          .from('products')
+          .select('*', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(100),
+        supabase
+          .from('home_sections')
+          .select('*', { count: 'exact' })
+          .order('sort_order', { ascending: true }),
         supabase.from('home_section_items').select('*'),
       ]);
 
@@ -175,17 +218,19 @@ export default function SuperAdminDashboard() {
       }
     });
 
-    products.filter((p) => !p.image_url && !p.image).forEach((p) => {
-      alerts.push({
-        id: `prod-${p.id}`,
-        severity: 'info',
-        category: 'Catalog Quality',
-        title: `Product "${p.name}" is missing an image`,
-        description: 'Upload a product thumbnail to improve storefront conversion.',
-        actionLabel: 'Edit Product',
-        href: '/admin/products',
+    products
+      .filter((p) => !p.image_url && !p.image && !(Array.isArray(p.images) && p.images.length > 0))
+      .forEach((p) => {
+        alerts.push({
+          id: `prod-${p.id}`,
+          severity: 'info',
+          category: 'Catalog Quality',
+          title: `Product "${p.name}" is missing an image`,
+          description: 'Upload a product thumbnail to improve storefront conversion.',
+          actionLabel: 'Edit Product',
+          href: '/admin/products',
+        });
       });
-    });
 
     if (counts.malls === 0) {
       alerts.push({
@@ -208,28 +253,28 @@ export default function SuperAdminDashboard() {
 
   if (isLoading) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-pulse">
-        <div className="h-7 w-56 bg-zinc-200 rounded" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6 animate-pulse">
+        <div className="h-7 w-48 sm:w-56 bg-zinc-200 rounded" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-28 bg-white border border-zinc-200/70 rounded-xl p-5" />
+            <div key={n} className="h-24 sm:h-28 bg-white border border-zinc-200/70 rounded-xl p-5" />
           ))}
         </div>
-        <div className="h-80 bg-white border border-zinc-200/70 rounded-xl p-6" />
+        <div className="h-72 sm:h-80 bg-white border border-zinc-200/70 rounded-xl p-6" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
-      
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 sm:gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg sm:text-2xl font-semibold text-zinc-900 tracking-tight">
               Platform Overview
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap">
               <Database className="w-3 h-3 text-emerald-600" />
               Supabase Live
             </span>
@@ -239,7 +284,7 @@ export default function SuperAdminDashboard() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="inline-flex items-center bg-white border border-zinc-200/90 rounded-lg p-1 text-xs shadow-2xs">
             {[
               { id: '7d', label: '7D' },
@@ -247,8 +292,9 @@ export default function SuperAdminDashboard() {
             ].map((p) => (
               <button
                 key={p.id}
+                type="button"
                 onClick={() => setDateRange(p.id as '7d' | '30d')}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                className={`px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                   dateRange === p.id ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
@@ -258,62 +304,69 @@ export default function SuperAdminDashboard() {
           </div>
 
           <button
+            type="button"
             onClick={fetchAllData}
-            className="p-2 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-600 transition-colors"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 hover:bg-zinc-50 active:bg-zinc-100 text-zinc-600 transition-colors cursor-pointer"
             title="Refresh live data"
+            aria-label="Refresh live data"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <button
+          type="button"
           onClick={() => setMallModalOpen(true)}
-          className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 transition-colors text-left shadow-2xs group cursor-pointer"
+          className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 active:bg-zinc-950 transition-colors text-left shadow-2xs group cursor-pointer"
         >
-          <div>
-            <div className="text-xs font-semibold">Add Mall</div>
-            <div className="text-[11px] text-zinc-400 mt-0.5">Onboard complex</div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">Add Mall</div>
+            <div className="text-[11px] text-zinc-400 mt-0.5 truncate">Onboard complex</div>
           </div>
-          <Plus className="w-4 h-4 text-zinc-300 group-hover:translate-x-0.5 transition-transform" />
+          <Plus className="w-4 h-4 text-zinc-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
         </button>
 
         <button
+          type="button"
           onClick={() => setStoreModalOpen(true)}
-          className="flex items-center justify-between p-3.5 rounded-xl bg-white border border-zinc-200/90 hover:border-zinc-300 text-zinc-900 transition-colors text-left group cursor-pointer"
+          className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-white border border-zinc-200/90 hover:border-zinc-300 active:bg-zinc-50 text-zinc-900 transition-colors text-left group cursor-pointer"
         >
-          <div>
-            <div className="text-xs font-semibold">Register Store</div>
-            <div className="text-[11px] text-zinc-500 mt-0.5">Assign tenant unit</div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">Register Store</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5 truncate">Assign tenant unit</div>
           </div>
-          <Store className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 transition-colors" />
+          <Store className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 transition-colors shrink-0" />
         </button>
 
         <button
+          type="button"
           onClick={() => setProductModalOpen(true)}
-          className="flex items-center justify-between p-3.5 rounded-xl bg-white border border-zinc-200/90 hover:border-zinc-300 text-zinc-900 transition-colors text-left group cursor-pointer"
+          className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-white border border-zinc-200/90 hover:border-zinc-300 active:bg-zinc-50 text-zinc-900 transition-colors text-left group cursor-pointer"
         >
-          <div>
-            <div className="text-xs font-semibold">Add Product</div>
-            <div className="text-[11px] text-zinc-500 mt-0.5">Register catalog SKU</div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">Add Product</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5 truncate">Register catalog SKU</div>
           </div>
-          <Package className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 transition-colors" />
+          <Package className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 transition-colors shrink-0" />
         </button>
 
         <Link
           href="/admin/home-builder"
-          className="flex items-center justify-between p-3.5 rounded-xl bg-white border border-zinc-200/90 hover:border-zinc-300 text-zinc-900 transition-colors text-left group"
+          className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-white border border-zinc-200/90 hover:border-zinc-300 active:bg-zinc-50 text-zinc-900 transition-colors text-left group"
         >
-          <div>
-            <div className="text-xs font-semibold">Home Page Builder</div>
-            <div className="text-[11px] text-zinc-500 mt-0.5">Manage rows & banners</div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">Home Page Builder</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5 truncate">Manage rows & banners</div>
           </div>
-          <LayoutTemplate className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 transition-colors" />
+          <LayoutTemplate className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 transition-colors shrink-0" />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard
           label="Total Malls"
           value={counts.malls}
@@ -356,14 +409,17 @@ export default function SuperAdminDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white border border-zinc-200/80 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+      {/* Sales Chart & Layout Posture */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="lg:col-span-2 bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-zinc-900">Sales & Order Performance</h2>
-                  <span className="px-2 py-0.5 text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200/70 rounded-full">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold text-zinc-900">
+                    Sales & Order Performance
+                  </h2>
+                  <span className="px-2 py-0.5 text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200/70 rounded-full whitespace-nowrap">
                     Demo Telemetry
                   </span>
                 </div>
@@ -372,15 +428,16 @@ export default function SuperAdminDashboard() {
                 </p>
               </div>
 
-              <div className="inline-flex bg-zinc-100 p-0.5 rounded-lg text-[11px]">
+              <div className="inline-flex self-start sm:self-auto bg-zinc-100 p-0.5 rounded-lg text-[11px] shrink-0">
                 {[
                   { id: 'revenue', label: 'Revenue' },
                   { id: 'orders', label: 'Orders' },
                 ].map((m) => (
                   <button
                     key={m.id}
+                    type="button"
                     onClick={() => setChartMetric(m.id as 'revenue' | 'orders')}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                       chartMetric === m.id ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-600'
                     }`}
                   >
@@ -390,9 +447,12 @@ export default function SuperAdminDashboard() {
               </div>
             </div>
 
-            <div className="h-72 w-full mt-5">
+            <div className="h-56 sm:h-72 w-full mt-5">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={currentChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <AreaChart
+                  data={currentChartData}
+                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                >
                   <defs>
                     <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#18181b" stopOpacity={0.14} />
@@ -400,12 +460,19 @@ export default function SuperAdminDashboard() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 11, fill: '#71717a' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <YAxis
                     tick={{ fontSize: 11, fill: '#71717a' }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => (chartMetric === 'orders' ? v : `$${(v / 1000).toFixed(0)}k`)}
+                    tickFormatter={(v) =>
+                      chartMetric === 'orders' ? v : `$${(v / 1000).toFixed(0)}k`
+                    }
                   />
                   <RechartsTooltip
                     contentStyle={{
@@ -439,16 +506,21 @@ export default function SuperAdminDashboard() {
           </div>
 
           <div className="mt-4 pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-            <span>
-              Period Total: <strong className="text-zinc-900">${totalDemoRevenue.toLocaleString()}</strong> ({totalDemoOrders} orders)
+            <span className="tabular-nums">
+              Period Total:{' '}
+              <strong className="text-zinc-900">${totalDemoRevenue.toLocaleString()}</strong> (
+              {totalDemoOrders} orders)
             </span>
-            <Link href="/admin/orders" className="font-medium text-zinc-900 hover:underline inline-flex items-center gap-1">
+            <Link
+              href="/admin/orders"
+              className="font-medium text-zinc-900 hover:underline inline-flex items-center gap-1"
+            >
               View All Orders <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
         </div>
 
-        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-zinc-100">
               <div>
@@ -457,7 +529,7 @@ export default function SuperAdminDashboard() {
                   Active sequence of {counts.sections} storefront rows
                 </p>
               </div>
-              <LayoutTemplate className="w-4 h-4 text-zinc-400" />
+              <LayoutTemplate className="w-4 h-4 text-zinc-400 shrink-0" />
             </div>
 
             <div className="mt-4 space-y-2.5 max-h-64 overflow-y-auto">
@@ -471,15 +543,17 @@ export default function SuperAdminDashboard() {
                   return (
                     <div
                       key={sec.id}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-50/80 border border-zinc-200/60 text-xs"
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-zinc-50/80 border border-zinc-200/60 text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-5 h-5 rounded bg-white border border-zinc-200 flex items-center justify-center font-semibold text-[11px] text-zinc-600 shrink-0">
+                        <span className="w-5 h-5 rounded bg-white border border-zinc-200 flex items-center justify-center font-semibold text-[11px] text-zinc-600 shrink-0 tabular-nums">
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
                           <div className="font-medium text-zinc-900 truncate">{sec.title}</div>
-                          <div className="text-[10px] text-zinc-400 uppercase tracking-wider">{sec.type}</div>
+                          <div className="text-[10px] text-zinc-400 uppercase tracking-wider truncate">
+                            {sec.type}
+                          </div>
                         </div>
                       </div>
                       <span
@@ -498,10 +572,10 @@ export default function SuperAdminDashboard() {
             </div>
           </div>
 
-          <div className="mt-6 pt-3 border-t border-zinc-100">
+          <div className="mt-5 sm:mt-6 pt-3 border-t border-zinc-100">
             <Link
               href="/admin/home-builder"
-              className="w-full py-2 px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 text-xs font-medium text-zinc-900 transition-colors flex items-center justify-center"
+              className="w-full h-9 sm:h-auto py-2 px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 text-xs font-medium text-zinc-900 transition-colors flex items-center justify-center"
             >
               Manage Page Builder
             </Link>
@@ -509,14 +583,18 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 sm:p-6 flex flex-col">
-          <div className="flex items-center justify-between pb-4 border-b border-zinc-100">
-            <div>
+      {/* Bottom 3-Column Widgets */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+        {/* Operational Alerts */}
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-6 flex flex-col">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-zinc-100">
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold text-zinc-900">Operational Alerts</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Actionable exceptions requiring attention</p>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Actionable exceptions requiring attention
+              </p>
             </div>
-            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 tabular-nums">
               {operationalAlerts.length}
             </span>
           </div>
@@ -539,8 +617,9 @@ export default function SuperAdminDashboard() {
                     </span>
                     {alert.onClick ? (
                       <button
+                        type="button"
                         onClick={alert.onClick}
-                        className="text-xs font-medium text-zinc-900 hover:underline inline-flex items-center gap-1 shrink-0"
+                        className="text-xs font-medium text-zinc-900 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         {alert.actionLabel} <ChevronRight className="w-3 h-3" />
                       </button>
@@ -555,7 +634,9 @@ export default function SuperAdminDashboard() {
                   </div>
                   <div>
                     <div className="text-xs font-medium text-zinc-900">{alert.title}</div>
-                    <div className="text-[11px] text-zinc-500 mt-0.5">{alert.description}</div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5 leading-relaxed">
+                      {alert.description}
+                    </div>
                   </div>
                 </div>
               ))
@@ -563,70 +644,95 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
 
-        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 sm:p-6 flex flex-col">
+        {/* Recent Catalog Products */}
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between pb-4 border-b border-zinc-100">
             <div>
               <h2 className="text-sm font-semibold text-zinc-900">Recent Catalog Products</h2>
               <p className="text-xs text-zinc-500 mt-0.5">Latest SKUs added to Supabase</p>
             </div>
-            <Package className="w-4 h-4 text-zinc-400" />
+            <Package className="w-4 h-4 text-zinc-400 shrink-0" />
           </div>
 
           <div className="mt-4 divide-y divide-zinc-100 flex-1">
             {products.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zinc-400">No products registered yet.</div>
+              <div className="py-12 text-center text-xs text-zinc-400">
+                No products registered yet.
+              </div>
             ) : (
-              products.slice(0, 5).map((prod) => (
-                <div key={prod.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 overflow-hidden shrink-0 flex items-center justify-center">
-                      {prod.image_url || prod.image ? (
-                        <img src={prod.image_url || prod.image} alt={prod.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <Package className="w-4 h-4 text-zinc-400" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-zinc-900 truncate">{prod.name}</div>
-                      <div className="text-[11px] text-zinc-500 truncate">
-                        {Number(prod.price || 0).toLocaleString()} Toman
+              products.slice(0, 5).map((prod) => {
+                const thumbUrl = prod.image_url || prod.image || prod.images?.[0];
+                return (
+                  <div
+                    key={prod.id}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 overflow-hidden shrink-0 flex items-center justify-center">
+                        {thumbUrl ? (
+                          <img
+                            src={thumbUrl}
+                            alt={prod.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Package className="w-4 h-4 text-zinc-400" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-zinc-900 truncate">
+                          {prod.name}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate tabular-nums">
+                          {Number(prod.price || 0).toLocaleString()} Toman
+                        </div>
                       </div>
                     </div>
+                    <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      Active
+                    </span>
                   </div>
-                  <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    Active
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
 
-        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 sm:p-6 flex flex-col">
+        {/* Registered Stores */}
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between pb-4 border-b border-zinc-100">
             <div>
               <h2 className="text-sm font-semibold text-zinc-900">Registered Stores</h2>
               <p className="text-xs text-zinc-500 mt-0.5">Active tenant boutiques</p>
             </div>
-            <Store className="w-4 h-4 text-zinc-400" />
+            <Store className="w-4 h-4 text-zinc-400 shrink-0" />
           </div>
 
           <div className="mt-4 divide-y divide-zinc-100 flex-1">
             {stores.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zinc-400">No stores registered yet.</div>
+              <div className="py-12 text-center text-xs text-zinc-400">
+                No stores registered yet.
+              </div>
             ) : (
               stores.slice(0, 5).map((st, idx) => (
-                <div key={st.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                <div
+                  key={st.id}
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-5 text-xs font-semibold text-zinc-400 tabular-nums">0{idx + 1}</span>
+                    <span className="w-5 text-xs font-semibold text-zinc-400 tabular-nums shrink-0">
+                      0{idx + 1}
+                    </span>
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-zinc-900 truncate">{st.name}</div>
-                      <div className="text-[11px] text-zinc-500 truncate">{st.category || 'Retail Store'}</div>
+                      <div className="text-[11px] text-zinc-500 truncate">
+                        {st.category || 'Retail Store'}
+                      </div>
                     </div>
                   </div>
                   <Link
                     href="/admin/stores"
-                    className="text-[11px] font-medium text-zinc-700 hover:text-zinc-900 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200/70 transition-colors"
+                    className="text-[11px] font-medium text-zinc-700 hover:text-zinc-900 px-2.5 py-1.5 rounded-md bg-zinc-100 hover:bg-zinc-200/70 transition-colors shrink-0"
                   >
                     Manage
                   </Link>
@@ -637,6 +743,7 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
 
+      {/* Modals */}
       {mallModalOpen && (
         <AddMallModal
           supabase={supabase}
@@ -675,19 +782,24 @@ export default function SuperAdminDashboard() {
         />
       )}
 
+      {/* Responsive Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-zinc-900 text-white rounded-xl p-4 shadow-xl border border-zinc-800 flex items-center gap-3 text-xs animate-in fade-in slide-in-from-bottom-4">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 sm:max-w-sm z-50 bg-zinc-900 text-white rounded-xl p-4 shadow-xl border border-zinc-800 flex items-center gap-3 text-xs animate-in fade-in slide-in-from-bottom-4">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="font-semibold">{toast.title}</div>
-            <div className="text-zinc-300 text-[11px] mt-0.5">{toast.message}</div>
+            <div className="text-zinc-300 text-[11px] mt-0.5 truncate">{toast.message}</div>
           </div>
-          <button onClick={() => setToast(null)} className="text-zinc-400 hover:text-white ml-2">
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="text-zinc-400 hover:text-white p-1 shrink-0 cursor-pointer"
+          >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
-
     </div>
   );
 }

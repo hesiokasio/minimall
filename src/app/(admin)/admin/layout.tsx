@@ -4,9 +4,23 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Home, Building2, Store, Package, ShoppingCart, CreditCard,
-  LayoutTemplate, Image as ImageIcon, Menu, X,
-  ChevronRight, ExternalLink, BarChart, Ticket, Bell, LogOut, CheckCircle2
+  Home,
+  Building2,
+  Store,
+  Package,
+  ShoppingCart,
+  CreditCard,
+  LayoutTemplate,
+  Image as ImageIcon,
+  Menu,
+  X,
+  ChevronRight,
+  ExternalLink,
+  BarChart,
+  Ticket,
+  Bell,
+  LogOut,
+  CheckCircle2,
 } from 'lucide-react';
 import { createClient } from '../../../utils/supabase/client';
 import '../../globals.css';
@@ -50,7 +64,9 @@ export default function AdminDashboardLayout({
 
   useEffect(() => {
     const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) {
         router.replace('/login/admin');
         return;
@@ -106,6 +122,10 @@ export default function AdminDashboardLayout({
     window.addEventListener('tickets-updated', handleRefresh);
     return () => window.removeEventListener('tickets-updated', handleRefresh);
   }, [pathname, supabase]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -182,44 +202,52 @@ export default function AdminDashboardLayout({
 
   return (
     <html lang="en" dir="ltr">
-      <body className="min-h-screen bg-[#FAFAFA] text-zinc-900 flex flex-col md:flex-row font-sans antialiased selection:bg-zinc-900 selection:text-white overflow-hidden">
+      <body className="h-[100dvh] bg-[#FAFAFA] text-zinc-900 flex flex-col md:flex-row font-sans antialiased selection:bg-zinc-900 selection:text-white overflow-hidden">
         <AdminSidebar navGroups={navGroups} />
 
-        <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-          <header className="h-16 bg-white/90 backdrop-blur-md border-b border-zinc-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 shrink-0 z-20">
-            <div className="flex items-center gap-3 min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-hidden">
+          <header className="h-14 sm:h-16 bg-white/90 backdrop-blur-md border-b border-zinc-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 shrink-0 z-20">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="md:hidden p-2 -ml-2 rounded-lg text-zinc-600 hover:bg-zinc-100"
+                aria-label="Open menu"
+                className="md:hidden p-2 -ml-2 rounded-lg text-zinc-600 hover:bg-zinc-100 active:bg-zinc-200/70 transition-colors cursor-pointer"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
               <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-zinc-500 truncate">
-                <span>Admin</span>
-                <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                <span className="text-zinc-900 font-semibold truncate">{getBreadcrumbTitle()}</span>
+                <span className="hidden sm:inline">Admin</span>
+                <ChevronRight className="hidden sm:block w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <span className="text-zinc-900 font-semibold truncate text-sm">
+                  {getBreadcrumbTitle()}
+                </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
                   onClick={() => setNotifOpen((prev) => !prev)}
                   title="Notifications"
+                  aria-label="Notifications"
                   className="relative w-9 h-9 rounded-lg bg-white border border-zinc-200 hover:border-zinc-300 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition-colors cursor-pointer shadow-2xs"
                 >
-                  <Bell className="w-4 h-4" />
+                  <Bell className="w-4 h-4 shrink-0" />
                   {counts.unreadTickets > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    <span
+                      style={{ top: '-5px', right: '-5px' }}
+                      className="absolute min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs"
+                    >
                       {counts.unreadTickets > 9 ? '9+' : counts.unreadTickets}
                     </span>
                   )}
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white border border-zinc-200/80 rounded-xl shadow-lg overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute right-[-48px] sm:right-0 mt-2 w-[calc(100vw-2rem)] max-w-[340px] sm:w-80 bg-white border border-zinc-200/80 rounded-xl shadow-lg overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
                     <div className="px-4 py-3 border-b border-zinc-100 flex items-center justify-between">
                       <span className="text-xs font-semibold text-zinc-900">Notifications</span>
                       {counts.unreadTickets > 0 && (
@@ -234,7 +262,9 @@ export default function AdminDashboardLayout({
                         <div className="p-6 text-center">
                           <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
                           <p className="text-xs font-medium text-zinc-700">All caught up!</p>
-                          <p className="text-[11px] text-zinc-400 mt-0.5">No unread support tickets.</p>
+                          <p className="text-[11px] text-zinc-400 mt-0.5">
+                            No unread support tickets.
+                          </p>
                         </div>
                       ) : (
                         unreadTicketsList.map((ticket) => (
@@ -278,78 +308,119 @@ export default function AdminDashboardLayout({
               <Link
                 href="/"
                 target="_blank"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 h-9 rounded-lg bg-white border border-zinc-200 hover:border-zinc-300 text-xs font-medium text-zinc-700 hover:text-zinc-900 transition-all shadow-2xs"
+                title="Live Storefront"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 h-9 rounded-lg bg-white border border-zinc-200 hover:border-zinc-300 text-xs font-medium text-zinc-700 hover:text-zinc-900 transition-all shadow-2xs"
               >
                 <span className="hidden sm:inline">Live Storefront</span>
-                <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
+                <ExternalLink className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-zinc-500" />
               </Link>
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto">
-            {children}
-          </main>
+          <main className="flex-1 overflow-y-auto">{children}</main>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 md:hidden flex">
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
-            <div className="relative w-72 max-w-[80vw] bg-white h-full p-4 flex flex-col justify-between z-10 overflow-y-auto">
-              <div>
-                <div className="flex items-center justify-between pb-4 border-b border-zinc-100">
-                  <span className="font-semibold text-sm">MINIMALL OS</span>
-                  <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-zinc-500">
-                    <X className="w-5 h-5" />
-                  </button>
+        {/* Mobile Slide-Over Drawer با موشن نرم استاندارد */}
+        <div
+          aria-hidden={!mobileMenuOpen}
+          className={`fixed inset-0 z-50 md:hidden flex transition-opacity duration-300 ${
+            mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          <div
+            className={`relative w-72 max-w-[82vw] bg-white h-full flex flex-col justify-between z-10 shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+              mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            {/* Header */}
+            <div className="h-16 px-4 flex items-center justify-between border-b border-zinc-200/70 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-bold text-sm">
+                  M
                 </div>
-                <div className="mt-4 space-y-4">
-                  {navGroups.map((group, idx) => (
-                    <div key={idx} className="space-y-1">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 px-2">
-                        {group.title}
-                      </div>
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-                        const active = isActiveLink(item.href, item.exact);
-                        return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={() => setMobileMenuOpen(false)}
-                            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium ${
-                              active ? 'bg-zinc-900 text-white' : 'text-zinc-700 hover:bg-zinc-100'
+                <span className="text-sm font-semibold tracking-tight text-zinc-900">
+                  MINIMALL OS
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+                className="p-2 -mr-1 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Links با سایز لمسی استاندارد */}
+            <nav className="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
+              {navGroups.map((group, idx) => (
+                <div key={idx} className="space-y-1">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 px-3 mb-2">
+                    {group.title}
+                  </div>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActiveLink(item.href, item.exact);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                          active
+                            ? 'bg-zinc-900 text-white shadow-xs'
+                            : 'text-zinc-700 hover:bg-zinc-100'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? 'text-white' : 'text-zinc-500'
+                            }`}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        {item.count !== undefined && (
+                          <span
+                            className={`px-2 py-0.5 text-[11px] rounded-md tabular-nums ${
+                              active
+                                ? 'bg-zinc-800 text-zinc-200'
+                                : 'bg-zinc-100 text-zinc-600'
                             }`}
                           >
-                            <div className="flex items-center gap-2.5">
-                              <Icon className="w-4 h-4" />
-                              <span>{item.label}</span>
-                            </div>
-                            {item.count !== undefined && (
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${active ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'}`}>
-                                {item.count}
-                              </span>
-                            )}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  ))}
+                            {item.count}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
                 </div>
-              </div>
+              ))}
+            </nav>
 
+            {/* Footer */}
+            <div className="p-3 border-t border-zinc-200/70 shrink-0 bg-zinc-50/50">
               <button
+                type="button"
                 onClick={async () => {
+                  setMobileMenuOpen(false);
                   await supabase.auth.signOut();
                   router.replace('/login/admin');
                 }}
-                className="mt-6 w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors border-t border-zinc-100 pt-4"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100/80 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
               </button>
             </div>
           </div>
-        )}
+        </div>
       </body>
     </html>
   );

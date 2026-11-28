@@ -193,7 +193,9 @@ export default function SellerSettingsPage() {
       if (logoFile) {
         const fileExt = logoFile.name.split('.').pop();
         const fileName = `logo-${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('stores').upload(fileName, logoFile);
+        const { error: uploadError } = await supabase.storage
+          .from('stores')
+          .upload(fileName, logoFile);
         if (uploadError) throw uploadError;
         const { data: urlData } = supabase.storage.from('stores').getPublicUrl(fileName);
         finalLogoUrl = urlData.publicUrl;
@@ -202,7 +204,9 @@ export default function SellerSettingsPage() {
       if (kycFile) {
         const fileExt = kycFile.name.split('.').pop();
         const fileName = `kyc-${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('stores').upload(fileName, kycFile);
+        const { error: uploadError } = await supabase.storage
+          .from('stores')
+          .upload(fileName, kycFile);
         if (uploadError) throw uploadError;
         const { data: urlData } = supabase.storage.from('stores').getPublicUrl(fileName);
         finalKycUrl = urlData.publicUrl;
@@ -248,42 +252,47 @@ export default function SellerSettingsPage() {
   };
 
   const inputClass =
-    'w-full h-[38px] px-3 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 transition-colors';
-  const labelClass = 'block font-semibold text-zinc-800 mb-2 text-xs';
+    'w-full h-10 sm:h-[38px] px-3 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 transition-colors';
+  const labelClass = 'block font-semibold text-zinc-800 mb-1.5 sm:mb-2 text-xs';
 
   if (isLoading) {
     return (
-      <div className="flex-1 w-full h-[80vh] flex flex-col items-center justify-center">
-        <Loader2 className="w-10 h-10 text-zinc-400 animate-spin mb-4" />
-        <p className="text-sm font-medium text-zinc-500">Loading settings...</p>
+      <div className="flex-1 w-full h-[70dvh] flex flex-col items-center justify-center">
+        <Loader2 className="w-8 h-8 text-zinc-400 animate-spin mb-3" />
+        <p className="text-xs sm:text-sm font-medium text-zinc-500">Loading settings...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <div className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 space-y-5 sm:space-y-8">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 tracking-tight">Settings</h1>
-          <p className="text-sm text-zinc-500 mt-1">
+          <h1 className="text-lg sm:text-2xl font-bold text-zinc-900 tracking-tight">Settings</h1>
+          <p className="text-xs sm:text-sm text-zinc-500 mt-1">
             Manage your store details, public profile, and account security.
           </p>
         </div>
 
+        {/* Desktop Save Button */}
         <button
+          type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shrink-0 disabled:opacity-50 cursor-pointer"
+          className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shrink-0 disabled:opacity-50 cursor-pointer shadow-sm"
         >
           {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           <span>Save Changes</span>
         </button>
       </div>
 
-      <div className="flex items-center gap-8 border-b border-zinc-200 overflow-x-auto">
+      {/* Tabs */}
+      <div className="flex items-center gap-5 sm:gap-8 border-b border-zinc-200 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
         <button
+          type="button"
           onClick={() => setActiveTab('store')}
-          className={`flex items-center gap-2 pb-3 text-sm transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 pb-3 text-xs sm:text-sm transition-colors border-b-2 whitespace-nowrap cursor-pointer shrink-0 ${
             activeTab === 'store'
               ? 'border-zinc-900 text-zinc-900 font-bold'
               : 'border-transparent text-zinc-500 hover:text-zinc-700 font-semibold'
@@ -292,8 +301,9 @@ export default function SellerSettingsPage() {
           <Store className="w-4 h-4" /> Store Profile
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('account')}
-          className={`flex items-center gap-2 pb-3 text-sm transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 pb-3 text-xs sm:text-sm transition-colors border-b-2 whitespace-nowrap cursor-pointer shrink-0 ${
             activeTab === 'account'
               ? 'border-zinc-900 text-zinc-900 font-bold'
               : 'border-transparent text-zinc-500 hover:text-zinc-700 font-semibold'
@@ -302,42 +312,47 @@ export default function SellerSettingsPage() {
           <User className="w-4 h-4" /> Account & Security
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('verification')}
-          className={`flex items-center gap-2 pb-3 text-sm transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 pb-3 text-xs sm:text-sm transition-colors border-b-2 whitespace-nowrap cursor-pointer shrink-0 ${
             activeTab === 'verification'
               ? 'border-zinc-900 text-zinc-900 font-bold'
               : 'border-transparent text-zinc-500 hover:text-zinc-700 font-semibold'
           }`}
         >
           <ShieldCheck className="w-4 h-4" /> Verification
-          {kycForm.status === 'unverified' && <span className="w-2 h-2 rounded-full bg-rose-500 ml-1" />}
+          {kycForm.status === 'unverified' && (
+            <span className="w-2 h-2 rounded-full bg-rose-500 ml-0.5 shrink-0" />
+          )}
         </button>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8 shadow-sm">
+      {/* Main Content Card */}
+      <div className="bg-white border border-zinc-200/80 rounded-xl p-4 sm:p-6 md:p-8 shadow-sm">
         {activeTab === 'store' && (
-          <div className="space-y-10">
-            <div className="space-y-4">
+          <div className="space-y-7 sm:space-y-10">
+            {/* Store Logo */}
+            <div className="space-y-3.5">
               <h2 className="text-sm font-bold text-zinc-900">Store Logo</h2>
-              <div className="flex items-center gap-5">
+              <div className="flex items-center gap-4 sm:gap-5">
                 {storeForm.logo ? (
                   <img
                     src={storeForm.logo}
                     alt="Store Logo"
-                    className="w-20 h-20 rounded-xl object-cover border border-zinc-200 shrink-0 bg-white"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-zinc-200 shrink-0 bg-white"
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-xl border border-zinc-200 bg-zinc-100 flex items-center justify-center text-zinc-400 shrink-0">
-                    <Store className="w-8 h-8" />
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-zinc-200 bg-zinc-100 flex items-center justify-center text-zinc-400 shrink-0">
+                    <Store className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
                 )}
 
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+                      className="h-9 sm:h-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-50 active:bg-zinc-100 transition-colors cursor-pointer"
                     >
                       <UploadCloud className="w-3.5 h-3.5" /> Change Logo
                     </button>
@@ -349,7 +364,7 @@ export default function SellerSettingsPage() {
                           setStoreForm((prev) => ({ ...prev, logo: '' }));
                           setLogoFile(null);
                         }}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                        className="h-9 sm:h-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 active:bg-red-100 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Remove
                       </button>
@@ -370,9 +385,10 @@ export default function SellerSettingsPage() {
               </div>
             </div>
 
-            <div className="space-y-5">
+            {/* Public Store Details */}
+            <div className="space-y-4 sm:space-y-5">
               <h2 className="text-sm font-bold text-zinc-900">Public Store Details</h2>
-              <div className="space-y-5 max-w-3xl">
+              <div className="space-y-4 sm:space-y-5 max-w-3xl">
                 <div>
                   <label className={labelClass}>Store Display Name</label>
                   <input
@@ -385,7 +401,7 @@ export default function SellerSettingsPage() {
                 <div>
                   <label className={labelClass}>Public Contact Phone</label>
                   <input
-                    type="text"
+                    type="tel"
                     value={storeForm.phone}
                     onChange={(e) => setStoreForm({ ...storeForm, phone: e.target.value })}
                     className={inputClass}
@@ -403,14 +419,15 @@ export default function SellerSettingsPage() {
                   />
                 </div>
 
-                <div className="pt-2 border-t border-zinc-100">
-                  <div className="flex items-center gap-2 mb-4">
+                {/* Store Location in Mall */}
+                <div className="pt-4 border-t border-zinc-100">
+                  <div className="flex items-center gap-2 mb-3.5 sm:mb-4">
                     <MapPin className="w-4 h-4 text-zinc-400" />
                     <h3 className="text-sm font-bold text-zinc-900">Store Location in Mall</h3>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                    <div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5">
+                    <div className="col-span-2 sm:col-span-1">
                       <label className={labelClass}>Shopping Mall</label>
                       <select
                         value={storeForm.mall_id}
@@ -437,12 +454,12 @@ export default function SellerSettingsPage() {
                         className={`${inputClass} disabled:bg-zinc-50 disabled:text-zinc-400 disabled:cursor-not-allowed`}
                       >
                         <option value="">
-                          {storeForm.mall_id ? 'Select Floor...' : 'Select a mall first...'}
+                          {storeForm.mall_id ? 'Select Floor...' : 'Mall first...'}
                         </option>
                         {availableFloors.map((floor, idx) => (
-                           <option key={`${floor.code}-${idx}`} value={floor.code}>
-                             {floor.code}
-                           </option>
+                          <option key={`${floor.code}-${idx}`} value={floor.code}>
+                            {floor.code}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -477,10 +494,10 @@ export default function SellerSettingsPage() {
         )}
 
         {activeTab === 'account' && (
-          <div className="space-y-10">
-            <div className="space-y-5">
+          <div className="space-y-8 sm:space-y-10 max-w-3xl">
+            <div className="space-y-4 sm:space-y-5">
               <h2 className="text-sm font-bold text-zinc-900">Personal Information</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div>
                   <label className={labelClass}>Owner Name</label>
                   <input
@@ -496,18 +513,18 @@ export default function SellerSettingsPage() {
                     type="email"
                     value={accountForm.email}
                     disabled
-                    className="w-full h-[38px] px-3 text-sm bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-500 cursor-not-allowed"
+                    className="w-full h-10 sm:h-[38px] px-3 text-sm bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-500 cursor-not-allowed"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="space-y-5">
-              <div className="flex items-center gap-2">
+            <div className="space-y-4 sm:space-y-5 pt-2 border-t border-zinc-100">
+              <div className="flex items-center gap-2 pt-2">
                 <Lock className="w-4 h-4 text-zinc-900" />
                 <h2 className="text-sm font-bold text-zinc-900">Change Password</h2>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div>
                   <label className={labelClass}>Current Password</label>
                   <input
@@ -536,9 +553,9 @@ export default function SellerSettingsPage() {
         )}
 
         {activeTab === 'verification' && (
-          <div className="space-y-8 max-w-3xl">
+          <div className="space-y-6 sm:space-y-8 max-w-3xl">
             <div
-              className={`p-4 rounded-xl border flex items-start gap-3 ${
+              className={`p-3.5 sm:p-4 rounded-xl border flex items-start gap-3 ${
                 kycForm.status === 'unverified'
                   ? 'bg-amber-50 border-amber-200 text-amber-800'
                   : kycForm.status === 'pending'
@@ -547,13 +564,13 @@ export default function SellerSettingsPage() {
               }`}
             >
               <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-bold">
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-bold">
                   {kycForm.status === 'unverified' && 'Verification Required'}
                   {kycForm.status === 'pending' && 'Under Review'}
                   {kycForm.status === 'verified' && 'Verified Successfully'}
                 </h3>
-                <p className="text-xs mt-1 opacity-90">
+                <p className="text-xs mt-1 opacity-90 leading-relaxed">
                   {kycForm.status === 'unverified' &&
                     'Please upload your business license or national ID to verify your store and activate all features.'}
                   {kycForm.status === 'pending' &&
@@ -564,22 +581,23 @@ export default function SellerSettingsPage() {
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
               <h2 className="text-sm font-bold text-zinc-900">Legal Business Information</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div>
                   <label className={labelClass}>Full Name / Business Name</label>
                   <input
                     type="text"
                     value={accountForm.ownerName}
                     disabled
-                    className={inputClass + ' bg-zinc-50 cursor-not-allowed'}
+                    className={`${inputClass} bg-zinc-50 text-zinc-500 cursor-not-allowed`}
                   />
                 </div>
                 <div>
                   <label className={labelClass}>National ID / Registration No.</label>
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={kycForm.nationalId}
                     onChange={(e) => setKycForm({ ...kycForm, nationalId: e.target.value })}
                     className={inputClass}
@@ -590,18 +608,20 @@ export default function SellerSettingsPage() {
               </div>
             </div>
 
-            <div className="space-y-5 pt-2">
+            <div className="space-y-4 sm:space-y-5 pt-2">
               <h2 className="text-sm font-bold text-zinc-900">Document Upload</h2>
 
               {!kycForm.documentName ? (
                 <div
                   onClick={() => kycFileRef.current?.click()}
-                  className="border-2 border-dashed border-zinc-300 rounded-xl p-8 flex flex-col items-center justify-center gap-3 bg-zinc-50 hover:bg-zinc-100 cursor-pointer transition-colors"
+                  className="border-2 border-dashed border-zinc-300 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-3 bg-zinc-50 hover:bg-zinc-100 active:bg-zinc-100 cursor-pointer transition-colors"
                 >
                   <UploadCloud className="w-8 h-8 text-zinc-400" />
                   <div className="text-center">
-                    <p className="text-sm font-semibold text-zinc-700">Click to upload document</p>
-                    <p className="text-xs text-zinc-500 mt-1">
+                    <p className="text-xs sm:text-sm font-semibold text-zinc-700">
+                      Tap to upload document
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-zinc-500 mt-1">
                       Business License, Shop Lease, or National ID (PDF, JPG, PNG)
                     </p>
                   </div>
@@ -614,23 +634,26 @@ export default function SellerSettingsPage() {
                   />
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-4 border border-zinc-200 rounded-xl bg-white">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-500">
+                <div className="flex items-center justify-between gap-3 p-3.5 sm:p-4 border border-zinc-200 rounded-xl bg-white">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-500 shrink-0">
                       <FileText className="w-5 h-5" />
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-zinc-900">{kycForm.documentName}</p>
-                      <p className="text-xs text-zinc-500">Document ready</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-semibold text-zinc-900 truncate">
+                        {kycForm.documentName}
+                      </p>
+                      <p className="text-[11px] sm:text-xs text-zinc-500">Document ready</p>
                     </div>
                   </div>
                   {kycForm.status !== 'verified' && (
                     <button
+                      type="button"
                       onClick={() => {
                         setKycForm({ ...kycForm, documentName: '', status: 'unverified' });
                         setKycFile(null);
                       }}
-                      className="text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      className="h-9 sm:h-auto shrink-0 text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
                       Remove
                     </button>
@@ -640,6 +663,19 @@ export default function SellerSettingsPage() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Mobile Sticky Save Bar */}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-zinc-200/80 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving}
+          className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 active:bg-zinc-950 transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+        >
+          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+        </button>
       </div>
     </div>
   );

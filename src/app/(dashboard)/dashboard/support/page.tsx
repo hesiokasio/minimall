@@ -13,12 +13,13 @@ import {
   User,
   CornerDownRight,
   Plus,
-  X,
   Send,
   Lock,
+  Calendar,
 } from 'lucide-react';
 import { createClient } from '../../../../utils/supabase/client';
 import TablePagination from '../../../../components/layout/TablePagination';
+import SellerSupportTicketModal from '../../../../components/modals/SellerSupportTicketModal';
 
 const StatusBadge = ({ status }: { status: string }) => {
   if (status === 'in_progress') {
@@ -61,12 +62,6 @@ export default function SellerSupportPage() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    subject: '',
-    reference: '',
-    description: '',
-  });
 
   useEffect(() => {
     fetchTickets();
@@ -74,7 +69,7 @@ export default function SellerSupportPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, statusFilter, itemsPerPage]);
 
   const fetchTickets = async () => {
     setIsLoading(true);
@@ -108,61 +103,6 @@ export default function SellerSupportPage() {
     }
 
     setIsLoading(false);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.subject.trim() || !form.description.trim()) {
-      return alert('Subject and description are required.');
-    }
-
-    setIsSubmitting(true);
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        alert('You must be logged in to submit a ticket.');
-        return;
-      }
-
-      const { data: newTicket, error: ticketError } = await supabase
-        .from('support_tickets')
-        .insert([
-          {
-            vendor_id: user.id,
-            subject: form.subject.trim(),
-            reference: form.reference.trim(),
-            description: form.description.trim(),
-            status: 'open',
-            is_read_by_admin: false,
-            is_read_by_vendor: true,
-          },
-        ])
-        .select()
-        .single();
-
-      if (ticketError) throw ticketError;
-
-      const { error: msgError } = await supabase.from('ticket_messages').insert([
-        {
-          ticket_id: newTicket.id,
-          sender_role: 'vendor',
-          sender_id: user.id,
-          message: form.description.trim(),
-        },
-      ]);
-
-      if (msgError) throw msgError;
-
-      setForm({ subject: '', reference: '', description: '' });
-      setIsModalOpen(false);
-      fetchTickets();
-    } catch (err: any) {
-      alert('Error submitting ticket: ' + err.message);
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   const handleSendReply = async (ticketId: string) => {
@@ -259,12 +199,95 @@ export default function SellerSupportPage() {
     currentPage * itemsPerPage
   );
 
+  const renderConversationThread = (ticket: any, messages: any[]) => (
+    <div className="p-4 sm:p-6 md:p-8 flex flex-col gap-3.5 sm:gap-4 border-l-[3px] border-l-blue-500 bg-zinc-50/70">
+      {messages.map((msg: any) => {
+        const isAdmin = msg.sender_role === 'admin';
+        return (
+          <div
+            key={msg.id}
+            className={`flex gap-2.5 sm:gap-4 ${isAdmin ? 'pl-2 sm:pl-10' : ''}`}
+          >
+            <div
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                isAdmin ? 'bg-zinc-900 text-white' : 'bg-zinc-200 text-zinc-600'
+              }`}
+            >
+              {isAdmin ? (
+                <CornerDownRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              ) : (
+                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              )}
+            </div>
+            <div
+              className={`flex-1 min-w-0 p-3.5 sm:p-4 rounded-2xl rounded-tl-sm shadow-xs border ${
+                isAdmin
+                  ? 'bg-white border-zinc-200/90'
+                  : 'bg-white/90 border-zinc-200/60'
+              }`}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between gap-2">
+                <span className={isAdmin ? 'text-zinc-900' : 'text-zinc-400'}>
+                  {isAdmin ? 'Admin Reply' : 'Your Message'}
+                </span>
+                <span className="text-zinc-400 font-normal normal-case shrink-0">
+                  {new Date(msg.created_at).toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+              <p className="text-zinc-700 text-xs leading-relaxed whitespace-pre-wrap break-words">
+                {msg.message}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+
+      {ticket.status === 'resolved' ? (
+        <div className="mt-1 flex items-start sm:items-center gap-2 text-xs text-zinc-500 bg-zinc-100/90 border border-zinc-200/80 rounded-xl px-3.5 py-3">
+          <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5 sm:mt-0" />
+          <span className="leading-relaxed">
+            This ticket has been marked as resolved. Open a new ticket if you need further assistance.
+          </span>
+        </div>
+      ) : (
+        <div className="mt-1 pt-3.5 border-t border-zinc-200/70 flex flex-col sm:flex-row gap-2.5">
+          <textarea
+            rows={2}
+            value={replyText}
+            onChange={(e) => setReplyText(e.target.value)}
+            placeholder="Write a follow-up reply..."
+            className="flex-1 p-3 text-sm sm:text-xs bg-white border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors resize-none"
+          />
+          <button
+            type="button"
+            onClick={() => handleSendReply(ticket.id)}
+            disabled={isSendingReply || !replyText.trim()}
+            className="w-full sm:w-auto h-10 sm:h-auto sm:self-end inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 active:bg-zinc-950 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            {isSendingReply ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Send className="w-3.5 h-3.5" />
+            )}
+            Send Reply
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-semibold text-zinc-900 tracking-tight">
               Support Tickets
             </h1>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200/80">
@@ -279,15 +302,16 @@ export default function SellerSupportPage() {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer self-start sm:self-auto"
+          className="w-full sm:w-auto h-10 sm:h-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 active:bg-zinc-950 transition-colors shadow-sm cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           New Support Ticket
         </button>
       </div>
 
-      <div className="bg-white border border-zinc-200/80 rounded-xl p-4 space-y-3 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Filters */}
+      <div className="bg-white border border-zinc-200/80 rounded-xl p-3.5 sm:p-4 shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <div className="lg:col-span-3 relative">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -295,13 +319,13 @@ export default function SellerSupportPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by subject, description, or reference..."
-              className="w-full h-[38px] pl-9 pr-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors"
+              className="w-full h-10 sm:h-[38px] pl-9 pr-3 text-sm sm:text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full h-[38px] px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-700 focus:outline-none focus:bg-white transition-colors cursor-pointer"
+            className="w-full h-10 sm:h-[38px] px-3 text-sm sm:text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-700 focus:outline-none focus:bg-white transition-colors cursor-pointer"
           >
             <option value="all">All Statuses</option>
             <option value="open">Open</option>
@@ -311,7 +335,8 @@ export default function SellerSupportPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200/80 rounded-xl overflow-hidden shadow-sm flex flex-col min-h-[400px]">
+      {/* Tickets Container */}
+      <div className="bg-white border border-zinc-200/80 rounded-xl overflow-hidden shadow-sm flex flex-col min-h-[360px]">
         {isLoading ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12">
             <Loader2 className="w-8 h-8 text-zinc-400 animate-spin mb-3" />
@@ -339,7 +364,95 @@ export default function SellerSupportPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto flex-1">
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-zinc-100 flex-1">
+              {currentTickets.map((ticket) => {
+                const messages = ticket.ticket_messages || [];
+                const lastMsg = messages[messages.length - 1];
+                const hasAdminReply =
+                  messages.some((m: any) => m.sender_role === 'admin') ||
+                  Boolean(ticket.admin_reply);
+                const isExpanded = expandedId === ticket.id;
+                const isUnread = hasAdminReply && !ticket.is_read_by_vendor;
+
+                return (
+                  <div key={ticket.id} className="bg-white">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(ticket.id)}
+                      className={`w-full text-left p-4 space-y-2.5 transition-colors cursor-pointer ${
+                        isExpanded ? 'bg-zinc-50/90' : 'active:bg-zinc-50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            {isUnread && (
+                              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                            )}
+                            <h3 className="text-sm font-semibold text-zinc-900 truncate">
+                              {ticket.subject}
+                            </h3>
+                          </div>
+                          {ticket.reference && (
+                            <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                              Ref: {ticket.reference}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <StatusBadge status={ticket.status} />
+                          <span className="text-zinc-400">
+                            {isExpanded ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
+                        {lastMsg?.message || ticket.description}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          <span>
+                            {new Date(ticket.created_at).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+
+                        {hasAdminReply ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-900 text-white text-[10px] font-medium">
+                            Reply Received
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-zinc-400 font-medium">
+                            Awaiting Reply
+                          </span>
+                        )}
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="border-t border-zinc-200/70">
+                        {renderConversationThread(ticket, messages)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto flex-1">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-zinc-200/80 bg-zinc-50/70 text-[10px] font-bold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
@@ -376,17 +489,17 @@ export default function SellerSupportPage() {
                           </td>
 
                           <td className="py-4 px-4 min-w-[200px] max-w-[260px]">
-                           <div className="font-semibold text-zinc-900 truncate flex items-center gap-2">
-                             {hasAdminReply && !ticket.is_read_by_vendor && (
-                               <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-                             )}
-                             <span className="truncate">{ticket.subject}</span>
-                           </div>
-                           {ticket.reference && (
-                             <div className="text-[10px] text-zinc-500 font-mono mt-0.5">
-                               Ref: {ticket.reference}
-                             </div>
-                           )}
+                            <div className="font-semibold text-zinc-900 truncate flex items-center gap-2">
+                              {hasAdminReply && !ticket.is_read_by_vendor && (
+                                <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                              )}
+                              <span className="truncate">{ticket.subject}</span>
+                            </div>
+                            {ticket.reference && (
+                              <div className="text-[10px] text-zinc-500 font-mono mt-0.5">
+                                Ref: {ticket.reference}
+                              </div>
+                            )}
                           </td>
 
                           <td className="py-4 px-4 text-zinc-500 max-w-[300px]">
@@ -423,81 +536,7 @@ export default function SellerSupportPage() {
                         {expandedId === ticket.id && (
                           <tr className="border-b border-zinc-200/80 bg-zinc-50/50">
                             <td colSpan={6} className="p-0">
-                              <div className="p-6 sm:p-8 animate-in slide-in-from-top-2 duration-200 fade-in flex flex-col gap-4 border-l-[3px] border-l-blue-500">
-                                {messages.map((msg: any) => {
-                                  const isAdmin = msg.sender_role === 'admin';
-                                  return (
-                                    <div
-                                      key={msg.id}
-                                      className={`flex gap-4 ${isAdmin ? 'pl-4 sm:pl-12' : ''}`}
-                                    >
-                                      <div
-                                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 ${
-                                          isAdmin
-                                            ? 'bg-zinc-900 text-white'
-                                            : 'bg-zinc-200 text-zinc-600'
-                                        }`}
-                                      >
-                                        {isAdmin ? (
-                                          <CornerDownRight className="w-4 h-4" />
-                                        ) : (
-                                          <User className="w-4 h-4" />
-                                        )}
-                                      </div>
-                                      <div className="flex-1 bg-white border border-zinc-200/70 p-4 rounded-2xl rounded-tl-sm shadow-sm">
-                                        <div className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
-                                          <span className={isAdmin ? 'text-zinc-900' : 'text-zinc-400'}>
-                                            {isAdmin ? 'Admin Reply' : 'Your Message'}
-                                          </span>
-                                          <span className="text-zinc-400 font-normal normal-case">
-                                            {new Date(msg.created_at).toLocaleString('en-US', {
-                                              month: 'short',
-                                              day: 'numeric',
-                                              hour: '2-digit',
-                                              minute: '2-digit',
-                                            })}
-                                          </span>
-                                        </div>
-                                        <p className="text-zinc-700 text-xs leading-relaxed whitespace-pre-wrap">
-                                          {msg.message}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-
-                                {ticket.status === 'resolved' ? (
-                                  <div className="mt-2 flex items-center gap-2 text-xs text-zinc-500 bg-zinc-100/80 border border-zinc-200/80 rounded-xl px-4 py-3">
-                                    <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                                    <span>
-                                      This ticket has been marked as resolved. Open a new ticket if you need further assistance.
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <div className="mt-2 pt-4 border-t border-zinc-200/70 flex flex-col sm:flex-row gap-2.5">
-                                    <textarea
-                                      rows={2}
-                                      value={replyText}
-                                      onChange={(e) => setReplyText(e.target.value)}
-                                      placeholder="Write a follow-up reply..."
-                                      className="flex-1 p-3 text-xs bg-white border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors resize-none"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSendReply(ticket.id)}
-                                      disabled={isSendingReply || !replyText.trim()}
-                                      className="self-end inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-                                    >
-                                      {isSendingReply ? (
-                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                      ) : (
-                                        <Send className="w-3.5 h-3.5" />
-                                      )}
-                                      Send Reply
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
+                              {renderConversationThread(ticket, messages)}
                             </td>
                           </tr>
                         )}
@@ -519,102 +558,12 @@ export default function SellerSupportPage() {
         )}
       </div>
 
-      {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4"
-          onClick={() => !isSubmitting && setIsModalOpen(false)}
-        >
-          <div
-            className="bg-white border border-zinc-200/80 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-900">
-                  Submit a Seller Support Ticket
-                </h2>
-                <p className="text-[11px] text-zinc-500 mt-0.5">
-                  Describe your issue and our team will respond as soon as possible.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                disabled={isSubmitting}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block font-semibold text-zinc-800 mb-1.5 text-xs">
-                  Subject *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="Brief summary of issue..."
-                  className="w-full h-[38px] px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-zinc-800 mb-1.5 text-xs">
-                  Order or SKU Reference (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={form.reference}
-                  onChange={(e) => setForm({ ...form, reference: e.target.value })}
-                  placeholder="e.g. VNG-2025-8841 or AES-HB-500"
-                  className="w-full h-[38px] px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-zinc-800 mb-1.5 text-xs">
-                  Description *
-                </label>
-                <textarea
-                  rows={5}
-                  required
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Explain your issue or request in detail..."
-                  className="w-full p-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-lg bg-white border border-zinc-200 text-zinc-700 text-xs font-medium hover:bg-zinc-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors disabled:opacity-60 flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Send className="w-3.5 h-3.5" />
-                  )}
-                  {isSubmitting ? 'Submitting...' : 'Submit Support Ticket'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* فراخوانی مودال جداشده */}
+      <SellerSupportTicketModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={fetchTickets}
+      />
     </div>
   );
 }

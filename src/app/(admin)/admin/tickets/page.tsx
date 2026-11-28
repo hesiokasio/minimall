@@ -14,6 +14,10 @@ import {
   User,
   CornerDownRight,
   Check,
+  Store,
+  MapPin,
+  Calendar,
+  Phone,
 } from 'lucide-react';
 import { createClient } from '../../../../utils/supabase/client';
 import TablePagination from '../../../../components/layout/TablePagination';
@@ -61,6 +65,10 @@ export default function AdminTicketsPage() {
   useEffect(() => {
     fetchTickets();
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter, itemsPerPage]);
 
   const fetchTickets = async () => {
     setIsLoading(true);
@@ -242,12 +250,118 @@ export default function AdminTicketsPage() {
     currentPage * itemsPerPage
   );
 
+  // بخش مشترک نمایش رشته‌گفت‌وگو و کادر پاسخ ادمین (موبایل و دسکتاپ)
+  const renderConversationThread = (ticket: any, messages: any[]) => (
+    <div className="p-4 sm:p-6 md:p-8 flex flex-col gap-3.5 sm:gap-4 border-l-[3px] border-l-blue-500 bg-zinc-50/70">
+      {messages.map((msg: any, idx: number) => {
+        const isAdmin = msg.sender_role === 'admin';
+        return (
+          <div
+            key={msg.id}
+            className={`flex gap-2.5 sm:gap-4 ${isAdmin ? 'pl-2 sm:pl-10' : ''}`}
+          >
+            <div
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                isAdmin ? 'bg-zinc-900 text-white' : 'bg-zinc-200 text-zinc-500'
+              }`}
+            >
+              {isAdmin ? (
+                <CornerDownRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              ) : (
+                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0 bg-white border border-zinc-200/70 p-3.5 sm:p-4 rounded-2xl rounded-tl-sm shadow-xs">
+              <div className="text-[10px] font-bold uppercase tracking-wider mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span className={isAdmin ? 'text-zinc-900' : 'text-zinc-400'}>
+                  {isAdmin ? 'Admin Reply' : 'Vendor Message'}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!isAdmin && idx === 0 && ticket.storePhone !== 'No Phone' && (
+                    <a
+                      href={`tel:${ticket.storePhone}`}
+                      className="inline-flex items-center gap-1 font-mono bg-zinc-100 hover:bg-zinc-200/70 px-1.5 py-0.5 rounded text-zinc-600 normal-case transition-colors"
+                      dir="ltr"
+                    >
+                      <Phone className="w-2.5 h-2.5" />
+                      {ticket.storePhone}
+                    </a>
+                  )}
+                  <span className="text-zinc-400 font-normal normal-case">
+                    {new Date(msg.created_at).toLocaleString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+              </div>
+              <p className="text-zinc-700 text-xs leading-relaxed whitespace-pre-wrap break-words">
+                {msg.message}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Admin Reply Box */}
+      <div className="flex gap-2.5 sm:gap-4 pl-0 sm:pl-10 pt-1">
+        <div className="hidden sm:flex w-8 h-8 rounded-full bg-zinc-900 items-center justify-center shrink-0 mt-2">
+          <CornerDownRight className="w-4 h-4 text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="bg-white border border-zinc-200/80 p-3.5 sm:p-4 rounded-2xl sm:rounded-tl-sm shadow-xs focus-within:border-zinc-400 focus-within:ring-1 focus-within:ring-zinc-400 transition-all">
+            <div className="text-[10px] font-bold text-zinc-900 uppercase tracking-wider mb-2">
+              New Admin Reply
+            </div>
+            <textarea
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              placeholder="Type your reply here. The vendor will be notified..."
+              className="w-full bg-transparent border-none p-0 text-sm sm:text-xs text-zinc-700 focus:outline-none focus:ring-0 resize-none min-h-[72px]"
+            />
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-2 mt-3 pt-3 border-t border-zinc-100">
+              <button
+                type="button"
+                onClick={() => handleSaveReply(ticket.id, false)}
+                disabled={isSavingReply || !replyText.trim()}
+                className="h-10 sm:h-auto px-3 sm:px-3.5 py-2 rounded-xl sm:rounded-lg bg-white border border-zinc-200 text-zinc-800 text-xs sm:text-[11px] font-medium hover:bg-zinc-50 active:bg-zinc-100 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isSavingReply ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <MessageSquareReply className="w-3.5 h-3.5" />
+                )}
+                <span>Send Reply</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveReply(ticket.id, true)}
+                disabled={isSavingReply || !replyText.trim()}
+                className="h-10 sm:h-auto px-3 sm:px-3.5 py-2 rounded-xl sm:rounded-lg bg-zinc-900 text-white text-xs sm:text-[11px] font-medium hover:bg-zinc-800 active:bg-zinc-950 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm cursor-pointer"
+              >
+                {isSavingReply ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Check className="w-3.5 h-3.5" />
+                )}
+                <span>Send & Resolve</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-semibold text-zinc-900 tracking-tight">
               Support Tickets
             </h1>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200/80">
@@ -260,8 +374,9 @@ export default function AdminTicketsPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200/80 rounded-xl p-4 space-y-3 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Filters */}
+      <div className="bg-white border border-zinc-200/80 rounded-xl p-3.5 sm:p-4 shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <div className="lg:col-span-3 relative">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -269,13 +384,13 @@ export default function AdminTicketsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by store name, subject, or reference..."
-              className="w-full h-[38px] pl-9 pr-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors"
+              className="w-full h-10 sm:h-[38px] pl-9 pr-3 text-sm sm:text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:outline-none focus:border-zinc-400 transition-colors"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full h-[38px] px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-700 focus:outline-none focus:bg-white transition-colors cursor-pointer"
+            className="w-full h-10 sm:h-[38px] px-3 text-sm sm:text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-700 focus:outline-none focus:bg-white transition-colors cursor-pointer"
           >
             <option value="all">All Statuses</option>
             <option value="open">Open</option>
@@ -285,7 +400,8 @@ export default function AdminTicketsPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200/80 rounded-xl overflow-hidden shadow-sm flex flex-col min-h-[400px]">
+      {/* Tickets Container */}
+      <div className="bg-white border border-zinc-200/80 rounded-xl overflow-hidden shadow-sm flex flex-col min-h-[360px]">
         {isLoading ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12">
             <Loader2 className="w-8 h-8 text-zinc-400 animate-spin mb-3" />
@@ -298,10 +414,123 @@ export default function AdminTicketsPage() {
             <p className="text-xs text-zinc-500 mt-1 max-w-sm">
               There are no support requests matching your criteria.
             </p>
+            {(searchQuery || statusFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                }}
+                className="mt-4 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium rounded-lg transition-colors cursor-pointer"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto flex-1">
+            {/* Mobile Card List (فقط در موبایل) */}
+            <div className="md:hidden divide-y divide-zinc-100 flex-1">
+              {currentTickets.map((ticket) => {
+                const messages = ticket.ticket_messages || [];
+                const isExpanded = expandedId === ticket.id;
+
+                return (
+                  <div key={ticket.id} className="bg-white">
+                    <div
+                      className={`p-4 space-y-3 transition-colors ${
+                        isExpanded ? 'bg-zinc-50/90' : ''
+                      }`}
+                    >
+                      {/* Clickable Top Area */}
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(ticket)}
+                        className="w-full text-left space-y-2.5 cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              {!ticket.is_read_by_admin && (
+                                <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                              )}
+                              <h3 className="text-sm font-semibold text-zinc-900 truncate">
+                                {ticket.subject}
+                              </h3>
+                            </div>
+                            {ticket.reference && (
+                              <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                                Ref: {ticket.reference}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <StatusBadge status={ticket.status} />
+                            <span className="text-zinc-400">
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4" />
+                              )}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Store & Location Box */}
+                        <div className="px-3 py-2 rounded-lg bg-zinc-50 border border-zinc-100 space-y-1">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 truncate">
+                            <Store className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span className="truncate">{ticket.storeName}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 truncate">
+                            <MapPin className="w-3 h-3 text-zinc-400 shrink-0" />
+                            <span className="truncate">
+                              {ticket.storeMall} • Fl {ticket.storeFloor} • Unit {ticket.storeUnit}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+
+                      {/* Bottom Row: Date + Quick Status Select */}
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <div className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          <span>
+                            {new Date(ticket.created_at).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+
+                        <select
+                          value={ticket.status}
+                          onChange={(e) => handleUpdateStatus(ticket.id, e.target.value)}
+                          aria-label="Update ticket status"
+                          className="h-9 bg-white border border-zinc-200 text-zinc-700 text-xs font-medium rounded-lg px-2.5 focus:outline-none focus:border-zinc-400 cursor-pointer shadow-2xs"
+                        >
+                          <option value="open">Set: Open</option>
+                          <option value="in_progress">Set: In Progress</option>
+                          <option value="resolved">Set: Resolved</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Expanded Conversation Thread */}
+                    {isExpanded && (
+                      <div className="border-t border-zinc-200/70">
+                        {renderConversationThread(ticket, messages)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (فقط در تبلت و دسکتاپ) */}
+            <div className="hidden md:block overflow-x-auto flex-1">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-zinc-200/80 bg-zinc-50/70 text-[10px] font-bold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
@@ -368,7 +597,10 @@ export default function AdminTicketsPage() {
                             <StatusBadge status={ticket.status} />
                           </td>
 
-                          <td className="py-4 px-5 text-right" onClick={(e) => e.stopPropagation()}>
+                          <td
+                            className="py-4 px-5 text-right"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <select
                               value={ticket.status}
                               onChange={(e) => handleUpdateStatus(ticket.id, e.target.value)}
@@ -384,103 +616,7 @@ export default function AdminTicketsPage() {
                         {expandedId === ticket.id && (
                           <tr className="border-b border-zinc-200/80 bg-zinc-50/50">
                             <td colSpan={7} className="p-0">
-                              <div className="p-6 sm:p-8 animate-in slide-in-from-top-2 duration-200 fade-in flex flex-col gap-4 border-l-[3px] border-l-blue-500">
-                                {messages.map((msg: any, idx: number) => {
-                                  const isAdmin = msg.sender_role === 'admin';
-                                  return (
-                                    <div
-                                      key={msg.id}
-                                      className={`flex gap-4 ${isAdmin ? 'pl-4 sm:pl-12' : ''}`}
-                                    >
-                                      <div
-                                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 ${
-                                          isAdmin
-                                            ? 'bg-zinc-900 text-white'
-                                            : 'bg-zinc-200 text-zinc-500'
-                                        }`}
-                                      >
-                                        {isAdmin ? (
-                                          <CornerDownRight className="w-4 h-4" />
-                                        ) : (
-                                          <User className="w-4 h-4" />
-                                        )}
-                                      </div>
-                                      <div className="flex-1 bg-white border border-zinc-200/70 p-4 rounded-2xl rounded-tl-sm shadow-sm">
-                                        <div className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
-                                          <span className={isAdmin ? 'text-zinc-900' : 'text-zinc-400'}>
-                                            {isAdmin ? 'Admin Reply' : 'Vendor Message'}
-                                          </span>
-                                          <div className="flex items-center gap-2">
-                                            {!isAdmin && idx === 0 && (
-                                              <span className="font-mono bg-zinc-100 px-1.5 py-0.5 rounded text-zinc-500">
-                                                Tel: {ticket.storePhone}
-                                              </span>
-                                            )}
-                                            <span className="text-zinc-400 font-normal normal-case">
-                                              {new Date(msg.created_at).toLocaleString('en-US', {
-                                                month: 'short',
-                                                day: 'numeric',
-                                                hour: '2-digit',
-                                                minute: '2-digit',
-                                              })}
-                                            </span>
-                                          </div>
-                                        </div>
-                                        <p className="text-zinc-700 text-xs leading-relaxed whitespace-pre-wrap">
-                                          {msg.message}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-
-                                <div className="flex gap-4 pl-4 sm:pl-12 pt-2">
-                                  <div className="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center shrink-0 mt-2">
-                                    <CornerDownRight className="w-4 h-4 text-white" />
-                                  </div>
-                                  <div className="flex-1">
-                                    <div className="bg-white border border-zinc-200/70 p-4 rounded-2xl rounded-tl-sm shadow-sm focus-within:border-zinc-400 focus-within:ring-1 focus-within:ring-zinc-400 transition-all">
-                                      <div className="text-[10px] font-bold text-zinc-900 uppercase tracking-wider mb-2">
-                                        New Admin Reply
-                                      </div>
-                                      <textarea
-                                        value={replyText}
-                                        onChange={(e) => setReplyText(e.target.value)}
-                                        placeholder="Type your reply here. The vendor will be notified and can reply back unless resolved..."
-                                        className="w-full bg-transparent border-none p-0 text-xs text-zinc-700 focus:outline-none focus:ring-0 resize-none min-h-[72px]"
-                                      />
-                                      <div className="flex flex-wrap items-center justify-end gap-2 mt-3 pt-3 border-t border-zinc-100">
-                                        <button
-                                          type="button"
-                                          onClick={() => handleSaveReply(ticket.id, false)}
-                                          disabled={isSavingReply || !replyText.trim()}
-                                          className="px-3.5 py-2 rounded-lg bg-white border border-zinc-200 text-zinc-800 text-[11px] font-medium hover:bg-zinc-50 transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                                        >
-                                          {isSavingReply ? (
-                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                          ) : (
-                                            <MessageSquareReply className="w-3.5 h-3.5" />
-                                          )}
-                                          Send Reply
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleSaveReply(ticket.id, true)}
-                                          disabled={isSavingReply || !replyText.trim()}
-                                          className="px-3.5 py-2 rounded-lg bg-zinc-900 text-white text-[11px] font-medium hover:bg-zinc-800 transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm cursor-pointer"
-                                        >
-                                          {isSavingReply ? (
-                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                          ) : (
-                                            <Check className="w-3.5 h-3.5" />
-                                          )}
-                                          Send & Resolve
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
+                              {renderConversationThread(ticket, messages)}
                             </td>
                           </tr>
                         )}
