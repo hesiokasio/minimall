@@ -39,7 +39,7 @@ export default function HomePageBuilder() {
       .from('home_sections')
       .select(`
         id, title, type, sort_order, is_active, is_published,
-        items:home_section_items(id, image_url, title, target_link)
+        items:home_section_items(id, image_url, title, target_link, price)
       `)
       .order('sort_order', { ascending: true });
 
@@ -56,7 +56,7 @@ export default function HomePageBuilder() {
           id: item.id,
           image: item.image_url || '',
           title: item.title || '',
-          price: '',
+          price: item.price ?? '',
           link: item.target_link || '',
         })),
       }));
@@ -162,6 +162,7 @@ export default function HomePageBuilder() {
           image_url: item.image,
           title: item.title,
           target_link: item.link,
+          price: item.price?.toString().trim() || null,
         }));
         await supabase.from('home_section_items').insert(itemsToInsert);
       }

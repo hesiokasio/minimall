@@ -2,140 +2,291 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2, Package } from 'lucide-react';
 import Link from 'next/link';
 import Container from '../layout/Container';
-import { createClient } from '../../utils/supabase/client'; // 🔴 آدرس کلاینت سوپابیس شما
+import { createClient } from '../../utils/supabase/client';
 
-// دیگر نیازی به پاس دادن دیتای فیک از بیرون نداریم
 interface DiscoveryRowProps {
   title?: string;
+  subtitle?: string;
   sectionId?: string;
+  viewAllHref?: string;
 }
 
-const DiscoveryRow = ({ title = "محصولات جدید (Fresh Drops)" }: DiscoveryRowProps) => {
+interface CarouselItem {
+  id: string;
+  name: string;
+  image: string;
+  href: string;
+  price?: number | null;
+  originalPrice?: number | null;
+  discountPercent?: number | null;
+  isCustom?: boolean;
+}
+
+const DiscoveryRow = ({
+  title = 'Fresh Drops',
+  subtitle = 'CURATED SELECTION',
+  sectionId,
+  viewAllHref,
+}: DiscoveryRowProps) => {
   const carouselRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
+
   const [dragConstraints, setDragConstraints] = useState(0);
-  
-  // 🔴 استیت‌های جدید برای اتصال به سرور
-  const [products, setProducts] = useState<any[]>([]);
+  const [items, setItems] = useState<CarouselItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const supabase = createClient();
 
-  // 🔴 دریافت محصولات واقعی از دیتابیس
   useEffect(() => {
-    async function fetchLatestProducts() {
-      // فعلاً ۱۰ محصول آخر را از دیتابیس می‌گیریم
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(10);
-        
-      if (data) setProducts(data);
-      setIsLoading(false);
+    async function fetchItems() {
+      setIsLoading(true);
+      try {
+        // ۱. اگر sectionId داریم، اول آیتم‌های دستی ثبت‌شده در Home Page Builder را چک می‌کنیم
+        if (sectionId) {
+          const { data: sectionItems } = await supabase
+            .from('home_section_items')
+            .select('id, title, image_url, target_link, price')
+            .eq('section_id', sectionId);
+
+          if (sectionItems && sectionItems.length > 0) {
+            const formattedCustom: CarouselItem[] = sectionItems.map((item: any) => {
+              const numericPrice =
+                item.price !== null &&
+                item.price !== undefined &&
+                String(item.price).trim() !== ''
+                  ? Number(String(item.price).replace(/[^0-9.]/g, ''))
+                  : null;
+
+              return {
+                id: String(item.id),
+                name: item.title || '',
+                image: item.image_url || '',
+                href: item.target_link?.trim() || '#',
+                price:
+                  numericPrice !== null && !Number.isNaN(numericPrice)
+                    ? numericPrice
+                    : null,
+                originalPrice: null,
+                discountPercent: null,
+                isCustom: true,
+              };
+            });
+            setItems(formattedCustom);
+            setIsLoading(false);
+            return;
+          }
+        }
+
+        // ۲. اگر آیتم دستی ثبت نشده بود، آخرین محصولات واقعی دیتابیس را می‌آوریم
+        const { data: productsData } = await supabase
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(10);
+
+        if (productsData) {
+          const formattedProducts: CarouselItem[] = productsData.map((product: any) => {
+            const basePrice =
+              product.price !== null && product.price !== undefined
+                ? Number(product.price)
+                : null;
+            const comparePrice =
+              product.compare_at_price || product.original_price
+                ? Number(product.compare_at_price || product.original_price)
+                : null;
+            const explicitDiscount =
+              product.discount_percent || product.discount
+                ? Number(product.discount_percent || product.discount)
+                : null;
+
+            let finalPrice = basePrice;
+            let originalPrice: number | null = null;
+            let discountPercent: number | null = null;
+
+            if (comparePrice && basePrice && comparePrice > basePrice) {
+              originalPrice = comparePrice;
+              discountPercent = Math.round(((comparePrice - basePrice) / comparePrice) * 100);
+            } else if (explicitDiscount && explicitDiscount > 0 && basePrice) {
+              originalPrice = basePrice;
+              finalPrice = Math.round(basePrice * (1 - explicitDiscount / 100));
+              discountPercent = explicitDiscount;
+            }
+
+            return {
+              id: String(product.id),
+              name: product.name || 'Unnamed Product',
+              image: product.image_url || product.image || product.images?.[0] || '',
+              href: `/product/${product.id}`,
+              price: finalPrice,
+              originalPrice,
+              discountPercent,
+              isCustom: false,
+            };
+          });
+          setItems(formattedProducts);
+        }
+      } catch (err) {
+        console.error('Error fetching DiscoveryRow items:', err);
+      } finally {
+        setIsLoading(false);
+      }
     }
-    fetchLatestProducts();
-  }, []);
+
+    fetchItems();
+  }, [sectionId]);
 
   useEffect(() => {
-    if (carouselRef.current) {
-      setDragConstraints(
-        carouselRef.current.scrollWidth - carouselRef.current.offsetWidth
-      );
-    }
-  }, [products]);
+    const updateConstraints = () => {
+      if (carouselRef.current && trackRef.current) {
+        const maxDrag = trackRef.current.scrollWidth - carouselRef.current.offsetWidth;
+        setDragConstraints(Math.max(0, maxDrag));
+      }
+    };
 
-  // نمایش حالت لودینگ در زمان دریافت دیتا
+    updateConstraints();
+
+    const observer = new ResizeObserver(updateConstraints);
+    if (carouselRef.current) observer.observe(carouselRef.current);
+    if (trackRef.current) observer.observe(trackRef.current);
+
+    window.addEventListener('resize', updateConstraints);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateConstraints);
+    };
+  }, [items]);
+
   if (isLoading) {
     return (
-      <div className="w-full flex justify-center py-12">
-        <Loader2 className="animate-spin text-gray-300" size={32} />
+      <div className="w-full flex justify-center py-10 sm:py-12">
+        <Loader2 className="animate-spin text-zinc-300" size={28} />
       </div>
     );
   }
 
-  // اگر محصولی در دیتابیس نبود، این بخش کلاً رندر نمی‌شود
-  if (products.length === 0) return null; 
+  if (items.length === 0) return null;
 
   return (
-    <section className="w-full py-6 md:py-8 relative z-20">
+    <section className="w-full py-7 sm:py-9 md:py-11 border-b border-black/[0.06] relative z-20 overflow-hidden">
       <Container>
-        
-        <div className="mb-4">
-          <h2 className="text-[22px] md:text-[24px] font-semibold tracking-tight text-[#222222] flex items-center gap-2 group cursor-pointer w-fit">
-            {title}
-            <ChevronRight size={18} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-          </h2>
+        {/* هدر هماهنگ با ردیف فروشگاه‌ها در صفحه مال */}
+        <div className="mb-4 sm:mb-5 flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl md:text-2xl font-black uppercase tracking-tight text-black truncate">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.2em] text-black/40 mt-0.5 truncate">
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          {viewAllHref && (
+            <Link
+              href={viewAllHref}
+              className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.2em] text-black/45 hover:text-black transition-colors shrink-0 pb-0.5"
+            >
+              <span>View All</span>
+              <ArrowRight size={13} />
+            </Link>
+          )}
         </div>
 
-        <div ref={carouselRef} className="w-full overflow-hidden" dir="ltr">
+        {/* ردیف اسکرول افقی کارت‌ها */}
+        <div ref={carouselRef} className="w-full overflow-hidden touch-pan-y" dir="ltr">
           <motion.div
-            drag="x"
+            ref={trackRef}
+            drag={dragConstraints > 0 ? 'x' : false}
             dragConstraints={{ right: 0, left: -dragConstraints }}
-            dragElastic={0.15}
-            className="flex gap-4 pb-4 cursor-grab active:cursor-grabbing w-fit"
+            dragElastic={0.12}
+            onDragStart={() => {
+              isDraggingRef.current = true;
+            }}
+            onDragEnd={() => {
+              setTimeout(() => {
+                isDraggingRef.current = false;
+              }, 80);
+            }}
+            className="flex gap-3 sm:gap-4 md:gap-5 pb-2 cursor-grab active:cursor-grabbing w-fit pr-2"
           >
-            {/* 🔴 رندر کردن محصولات واقعی دیتابیس */}
-            {products.map((product) => (
-              <Link 
-                href={`/product/${product.id}`} 
-                key={product.id}
-                className="shrink-0 w-[160px] md:w-[170px] block cursor-pointer group"
-              >
-                <motion.div className="flex flex-col h-full">
-                  <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-[#e9e9e5] mb-2 isolate">
-                    <img 
-                      // 🔴 اتصال به عکس واقعی، و یک عکس پیش‌فرض در صورت نداشتن عکس
-                      src={product.image_url || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=500'} 
-                      alt={product.name} 
-                      className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-700 group-hover:scale-105 pointer-events-none"
-                      draggable={false}
-                    />
-                    <button 
-                      suppressHydrationWarning
-                      onClick={(e) => {
-                        e.preventDefault(); 
-                      }}
-                      className="absolute top-2 right-2 p-1.5 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:scale-110 active:scale-95 transition-all z-10 pointer-events-auto drop-shadow-md"
-                    >
-                      <Heart size={18} strokeWidth={2} />
-                    </button>
-                  </div>
-                  
-                  <div className="flex flex-col px-0.5 pointer-events-none gap-[2px] text-right" dir="rtl">
-                    <div className="flex justify-between items-start flex-row-reverse">
-                      <span className="flex items-center gap-1 text-[13px] font-normal text-[#222222] shrink-0">
-                        ★ 5.0
-                      </span>
-                      <h3 className="font-semibold text-[15px] text-[#222222] truncate pl-2 leading-tight">
-                        {product.name} {/* 🔴 نام واقعی محصول */}
-                      </h3>
-                    </div>
-                    <p className="text-[#717171] text-[14px] truncate leading-tight">پرومر</p>
-                    <div className="mt-[2px] flex justify-end">
-                      <span className="font-semibold text-[14px] text-[#222222]">
-                        {/* 🔴 قیمت واقعی با فرمت جداکننده هزارگان (تومان) */}
-                        {Number(product.price).toLocaleString('fa-IR')} تومان
-                      </span>
-                    </div>
-                  </div>
-                </motion.div>
-              </Link>
-            ))}
+            {items.map((item) => {
+              const hasDiscount = Boolean(
+                item.discountPercent && item.discountPercent > 0 && item.originalPrice
+              );
 
-            <motion.div className="shrink-0 w-[160px] md:w-[170px] flex flex-col items-center justify-start group cursor-pointer">
-              <div className="w-full aspect-square rounded-xl bg-white border border-black/5 flex flex-col items-center justify-center gap-3 transition-all duration-300 shadow-sm hover:shadow-md">
-                <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center group-hover:bg-black group-hover:text-white transition-colors duration-300">
-                  <ChevronRight size={20} />
-                </div>
-                <span className="font-semibold text-[15px] text-[#222222] underline-offset-4 group-hover:underline">مشاهده همه</span>
-              </div>
-            </motion.div>
+              return (
+                <Link
+                  href={item.href}
+                  key={item.id}
+                  onClick={(e) => {
+                    if (isDraggingRef.current || item.href === '#') {
+                      e.preventDefault();
+                    }
+                  }}
+                  draggable={false}
+                  className="shrink-0 w-[160px] sm:w-[185px] md:w-[210px] block cursor-pointer group select-none"
+                >
+                  <div className="flex flex-col">
+                    {/* باکس تصویر با پس‌زمینه کرم-سنگی مشابه صفحه مال */}
+                    <div className="relative w-full aspect-square rounded-[1.25rem] overflow-hidden bg-[#EAE8E3] border border-black/[0.04] mb-2.5 isolate">
+                      {hasDiscount && (
+                        <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] sm:text-[11px] font-bold tracking-tight tabular-nums shadow-xs">
+                          -{item.discountPercent}%
+                        </span>
+                      )}
 
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-full h-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-105 pointer-events-none"
+                          draggable={false}
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-black/20">
+                          <Package size={28} strokeWidth={1.5} />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* اطلاعات محصول: چپ‌چین، تمیز و مینیمال مشابه صفحه مال */}
+                    <div className="px-0.5 space-y-0.5 text-left" dir="ltr">
+                      {item.name && (
+                        <h3 className="text-xs sm:text-[13px] font-semibold text-zinc-900 truncate leading-snug group-hover:text-black">
+                          {item.name}
+                        </h3>
+                      )}
+
+                      {item.price !== null &&
+                        item.price !== undefined &&
+                        !Number.isNaN(item.price) && (
+                          <div className="flex items-baseline gap-2 tabular-nums">
+                            <span
+                              className={`text-xs sm:text-[13px] font-bold ${
+                                hasDiscount ? 'text-rose-600' : 'text-zinc-900'
+                              }`}
+                            >
+                              {item.price.toLocaleString('en-US')} تومان
+                            </span>
+
+                            {hasDiscount && item.originalPrice && (
+                              <span className="text-[11px] text-zinc-400 line-through">
+                                {item.originalPrice.toLocaleString('en-US')}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </motion.div>
         </div>
-        
       </Container>
     </section>
   );

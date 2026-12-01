@@ -1,5 +1,6 @@
 'use client';
 export const dynamic = 'force-dynamic';
+
 import React, { use, useEffect, useState, useRef } from 'react';
 import { motion, animate } from 'framer-motion';
 import Link from 'next/link';
@@ -80,7 +81,9 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
           const codeStr = String(item.code ?? idx + 1);
           const floorStores = (stores || [])
             .filter((store) => {
-              const storeFloor = String(store.floor_code ?? store.floor ?? store.floor_level ?? '1');
+              const storeFloor = String(
+                store.floor_code ?? store.floor ?? store.floor_level ?? '1'
+              );
               if (codeStr === 'GF' && storeFloor === '0') return true;
               return storeFloor === codeStr;
             })
@@ -97,7 +100,8 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
                   price: p.price,
                   discount_percent: p.discount_percent || 0,
                   discount_price: p.discount_price || null,
-                  image: p.images && p.images.length > 0 ? p.images[0] : p.image_url || p.image,
+                  image:
+                    p.images && p.images.length > 0 ? p.images[0] : p.image_url || p.image,
                 })),
             }));
 
@@ -126,6 +130,12 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
     if (id) {
       loadData();
     }
+
+    return () => {
+      if (scrollAnimationRef.current) {
+        scrollAnimationRef.current.stop();
+      }
+    };
   }, [id]);
 
   useEffect(() => {
@@ -163,15 +173,23 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
       scrollAnimationRef.current.stop();
     }
 
+    isManualScrolling.current = true;
+    setActiveFloor(floorCode);
+
+    const navOffset = window.innerWidth < 640 ? 72 : 88;
     const startY = window.scrollY;
-    const targetY = targetElement.getBoundingClientRect().top + window.scrollY - 40;
+    const targetY = Math.max(
+      0,
+      targetElement.getBoundingClientRect().top + window.scrollY - navOffset
+    );
     const distance = Math.abs(targetY - startY);
-    const duration = Math.min(Math.max(distance / 2200, 0.65), 1.6);
+    const duration = Math.min(Math.max(distance / 2200, 0.55), 1.4);
 
     const stopOnUserInput = () => {
       if (scrollAnimationRef.current) {
         scrollAnimationRef.current.stop();
       }
+      isManualScrolling.current = false;
       window.removeEventListener('wheel', stopOnUserInput);
       window.removeEventListener('touchstart', stopOnUserInput);
     };
@@ -186,6 +204,7 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
         window.scrollTo(0, latest);
       },
       onComplete: () => {
+        isManualScrolling.current = false;
         setActiveFloor(floorCode);
         window.removeEventListener('wheel', stopOnUserInput);
         window.removeEventListener('touchstart', stopOnUserInput);
@@ -193,16 +212,33 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
     });
   };
 
-  if (isLoading || !mallInfo || !interiorData) {
+  if (isLoading) {
     return (
-      <div className="w-full h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <div className="w-full h-[100dvh] bg-[#0a0a0a] flex items-center justify-center px-6 text-center">
         <motion.div
           animate={{ opacity: [0.2, 1, 0.2] }}
           transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="text-white tracking-[0.3em] text-xs uppercase font-mono"
+          className="text-white tracking-[0.25em] sm:tracking-[0.3em] text-[11px] sm:text-xs uppercase font-mono"
         >
           Connecting to Database...
         </motion.div>
+      </div>
+    );
+  }
+
+  if (!mallInfo || !interiorData) {
+    return (
+      <div className="w-full min-h-[70dvh] bg-[#f4f3f0] flex flex-col items-center justify-center px-6 text-center gap-4">
+        <p className="text-xs sm:text-sm font-mono uppercase tracking-[0.2em] text-black/50">
+          Destination not found
+        </p>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold uppercase tracking-widest hover:bg-zinc-800 transition-colors"
+        >
+          <ArrowLeft size={14} />
+          <span>Back to Directory</span>
+        </Link>
       </div>
     );
   }
@@ -215,19 +251,27 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
         onFloorClick={handleFloorClick}
       />
 
-      <section className="relative w-full h-[70vh] overflow-hidden flex flex-col justify-center items-center bg-black">
-        <div className="absolute top-8 left-6 md:left-12 z-50">
-          <Link href="/" className="flex items-center gap-2 text-white/70 hover:text-white transition-colors group">
-            <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
-            <span className="text-sm font-mono tracking-widest uppercase mt-0.5">Directory</span>
+      <section className="relative w-full h-[52vh] min-h-[340px] sm:h-[62vh] md:h-[70vh] overflow-hidden flex flex-col justify-center items-center bg-black">
+        <div className="absolute top-4 left-4 sm:top-8 sm:left-6 md:left-12 z-30">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-0 sm:py-0 rounded-full bg-black/30 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none border border-white/15 sm:border-0 text-white/85 hover:text-white transition-colors group"
+          >
+            <ArrowLeft
+              size={18}
+              className="group-hover:-translate-x-1 transition-transform shrink-0"
+            />
+            <span className="text-xs sm:text-sm font-mono tracking-widest uppercase">
+              Directory
+            </span>
           </Link>
         </div>
 
         <motion.div
           className="absolute inset-0 z-0"
-          initial={{ scale: 1.1, opacity: 0 }}
+          initial={{ scale: 1.08, opacity: 0 }}
           animate={{ scale: 1, opacity: 0.7 }}
-          transition={{ duration: 1.5, ease: 'easeOut' }}
+          transition={{ duration: 1.2, ease: 'easeOut' }}
         >
           <Image
             src={mallInfo.image}
@@ -237,30 +281,31 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
             sizes="100vw"
             className="object-cover grayscale opacity-80 will-change-transform transform-gpu"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/90 via-black/40 to-[#f4f3f0]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/40 to-[#f4f3f0]" />
         </motion.div>
 
-        <div className="relative z-10 flex flex-col items-center justify-center text-center px-6 text-white">
+        <div className="relative z-10 flex flex-col items-center justify-center text-center px-5 sm:px-8 max-w-4xl text-white">
           <motion.h1
-            initial={{ y: 30, opacity: 0 }}
+            initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 1, delay: 0.2 }}
-            className="text-5xl md:text-8xl font-bold tracking-tighter uppercase leading-none"
+            transition={{ duration: 0.8, delay: 0.15 }}
+            className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter uppercase leading-[1.02] break-words w-full"
           >
             {mallInfo.title}
           </motion.h1>
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.4 }}
-            className="mt-4 text-white/70 font-light tracking-widest uppercase text-xs"
+            transition={{ duration: 0.8, delay: 0.35 }}
+            className="mt-3 sm:mt-4 text-white/75 font-light tracking-[0.2em] uppercase text-[10px] sm:text-xs tabular-nums"
           >
-            Scroll to explore {interiorData.floors.length} floors
+            Scroll to explore {interiorData.floors.length}{' '}
+            {interiorData.floors.length === 1 ? 'floor' : 'floors'}
           </motion.p>
         </div>
       </section>
 
-      <div className="relative z-20 pb-32">
+      <div className="relative z-20 pb-28 sm:pb-32">
         {interiorData.floors.map((floor: any, index: number) => (
           <div
             key={floor.id}
@@ -268,7 +313,7 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
             ref={(el) => {
               floorRefs.current[floor.code] = el;
             }}
-            className="scroll-mt-6"
+            className="scroll-mt-20 sm:scroll-mt-24"
           >
             <FloorPortalComponent floor={floor} levelNumber={index + 1} />
             <FloorSection floor={floor} />
