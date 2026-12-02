@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -23,7 +23,22 @@ import { createClient } from '../../../../utils/supabase/client';
 import AddStoreModal from '../../../../components/modals/AddStoreModal';
 import TablePagination from '../../../../components/layout/TablePagination';
 
-export default function StoresDirectoryPage() {
+function StoresDirectorySkeleton() {
+  return (
+    <div className="p-4 sm:p-8 flex flex-col gap-5 sm:gap-6 animate-pulse">
+      <div className="h-10 w-52 sm:w-64 bg-zinc-200 rounded-lg" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+      </div>
+      <div className="h-96 w-full bg-white border border-zinc-200 rounded-xl" />
+    </div>
+  );
+}
+
+function StoresDirectoryContent() {
   const supabase = createClient();
   const searchParams = useSearchParams();
   const preselectedMallId = searchParams.get('mall');
@@ -175,18 +190,7 @@ export default function StoresDirectoryPage() {
   );
 
   if (isLoading) {
-    return (
-      <div className="p-4 sm:p-8 flex flex-col gap-5 sm:gap-6 animate-pulse">
-        <div className="h-10 w-52 sm:w-64 bg-zinc-200 rounded-lg" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-        </div>
-        <div className="h-96 w-full bg-white border border-zinc-200 rounded-xl" />
-      </div>
-    );
+    return <StoresDirectorySkeleton />;
   }
 
   return (
@@ -753,5 +757,13 @@ export default function StoresDirectoryPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function StoresDirectoryPage() {
+  return (
+    <Suspense fallback={<StoresDirectorySkeleton />}>
+      <StoresDirectoryContent />
+    </Suspense>
   );
 }

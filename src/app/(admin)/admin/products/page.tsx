@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -31,7 +31,22 @@ const CATEGORIES = [
   'Sports & Outdoors',
 ];
 
-export default function ProductsDirectoryPage() {
+function ProductsDirectorySkeleton() {
+  return (
+    <div className="p-4 sm:p-8 flex flex-col gap-5 sm:gap-6 animate-pulse">
+      <div className="h-10 w-52 sm:w-64 bg-zinc-200 rounded-lg" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+        <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
+      </div>
+      <div className="h-96 w-full bg-white border border-zinc-200 rounded-xl" />
+    </div>
+  );
+}
+
+function ProductsDirectoryContent() {
   const supabase = createClient();
   const searchParams = useSearchParams();
   const preselectedStoreId = searchParams.get('store');
@@ -177,18 +192,7 @@ export default function ProductsDirectoryPage() {
   );
 
   if (isLoading) {
-    return (
-      <div className="p-4 sm:p-8 flex flex-col gap-5 sm:gap-6 animate-pulse">
-        <div className="h-10 w-52 sm:w-64 bg-zinc-200 rounded-lg" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-          <div className="h-24 bg-white border border-zinc-200 rounded-xl" />
-        </div>
-        <div className="h-96 w-full bg-white border border-zinc-200 rounded-xl" />
-      </div>
-    );
+    return <ProductsDirectorySkeleton />;
   }
 
   return (
@@ -383,7 +387,6 @@ export default function ProductsDirectoryPage() {
 
                 return (
                   <div key={prod.id} className="p-4 space-y-3.5 bg-white">
-                    {/* Top Row: Thumbnail + Name/SKU + Status */}
                     <div className="flex items-start gap-3">
                       <div className="w-14 h-14 rounded-xl bg-zinc-100 border border-zinc-200 overflow-hidden shrink-0 flex items-center justify-center">
                         {thumbUrl ? (
@@ -426,7 +429,6 @@ export default function ProductsDirectoryPage() {
                       </div>
                     </div>
 
-                    {/* Middle Box: Price & Stock */}
                     <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-zinc-50/80 border border-zinc-100 tabular-nums">
                       <div>
                         <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-medium">
@@ -455,7 +457,6 @@ export default function ProductsDirectoryPage() {
                       </div>
                     </div>
 
-                    {/* Bottom Action Bar */}
                     <div className="flex items-center gap-2 pt-0.5">
                       <Link
                         href={`/product/${prod.id}`}
@@ -662,5 +663,13 @@ export default function ProductsDirectoryPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function ProductsDirectoryPage() {
+  return (
+    <Suspense fallback={<ProductsDirectorySkeleton />}>
+      <ProductsDirectoryContent />
+    </Suspense>
   );
 }
