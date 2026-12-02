@@ -15,6 +15,7 @@ import {
   LogOut,
   ChevronUp,
   X,
+  LayoutTemplate,
 } from 'lucide-react';
 import { createClient } from '../../utils/supabase/client';
 
@@ -119,6 +120,7 @@ export default function VendorSidebar({
       title: 'Store Management',
       items: [
         { href: '/dashboard', label: 'Overview', icon: Home, exact: true },
+        { href: '/dashboard/home-builder', label: 'Home Page Builder', icon: LayoutTemplate },
         { href: '/dashboard/products', label: 'Products', icon: Package, count: 2 },
         { href: '/dashboard/orders', label: 'Orders', icon: ShoppingCart, count: 4 },
       ],
@@ -281,19 +283,16 @@ export default function VendorSidebar({
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        {/* پس‌زمینه تیره با محو شدن نرم */}
         <div
           className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
           onClick={onCloseMobile}
         />
 
-        {/* پنل منو با حرکت نرم و کشویی */}
         <div
           className={`relative w-72 max-w-[82vw] bg-white h-full flex flex-col justify-between z-10 shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
             mobileOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          {/* Header */}
           <div className="h-16 px-4 flex items-center justify-between border-b border-zinc-200/70 shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-bold text-sm">
@@ -313,7 +312,6 @@ export default function VendorSidebar({
             </button>
           </div>
 
-          {/* Links با سایز لمسی استاندارد */}
           <nav className="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
             {navGroups.map((group, gIdx) => (
               <div key={gIdx} className="space-y-1">
@@ -354,7 +352,6 @@ export default function VendorSidebar({
             ))}
           </nav>
 
-          {/* Footer: پروفایل و دکمه خروج */}
           <div className="p-3 border-t border-zinc-200/70 space-y-2 shrink-0 bg-zinc-50/50">
             <div className="flex items-center gap-3 px-2 py-1.5">
               <div className="w-9 h-9 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0">

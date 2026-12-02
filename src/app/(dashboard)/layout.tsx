@@ -26,6 +26,7 @@ export default function DashboardLayout({
   const supabase = createClient();
 
   const [isSubscribed, setIsSubscribed] = useState<boolean | null>(null);
+  const [storeId, setStoreId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [repliedTickets, setRepliedTickets] = useState<any[]>([]);
@@ -41,7 +42,7 @@ export default function DashboardLayout({
       return;
     }
 
-    const [subRes, ticketsRes] = await Promise.all([
+    const [subRes, ticketsRes, storeRes] = await Promise.all([
       supabase
         .from('subscriptions')
         .select('status')
@@ -56,10 +57,18 @@ export default function DashboardLayout({
         .eq('is_read_by_vendor', false)
         .order('created_at', { ascending: false })
         .limit(5),
+      supabase
+        .from('stores')
+        .select('id')
+        .eq('owner_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
 
     setIsSubscribed(Boolean(subRes.data));
     setRepliedTickets(ticketsRes.data || []);
+    setStoreId(storeRes.data?.id || null);
   };
 
   useEffect(() => {
@@ -92,6 +101,7 @@ export default function DashboardLayout({
 
   const getBreadcrumbTitle = () => {
     if (!pathname || pathname === '/dashboard') return 'Overview';
+    if (pathname.includes('/home-builder')) return 'Home Page Builder';
     if (pathname.includes('/products')) return 'Products';
     if (pathname.includes('/orders')) return 'Orders';
     if (pathname.includes('/inventory')) return 'Inventory';
@@ -230,7 +240,7 @@ export default function DashboardLayout({
                 </div>
 
                 <Link
-                  href="/"
+                  href={storeId ? `/store/${storeId}` : '/'}
                   target="_blank"
                   title="Live Storefront"
                   className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 h-9 rounded-lg bg-white border border-zinc-200 hover:border-zinc-300 text-xs font-medium text-zinc-700 hover:text-zinc-900 transition-all shadow-2xs"
