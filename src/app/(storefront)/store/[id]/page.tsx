@@ -7,14 +7,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowUpRight,
-  Building2,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
+  Globe,
   Grid2X2,
   LayoutGrid,
+  Mail,
   MapPin,
   Package,
   Phone,
@@ -58,6 +60,25 @@ interface StoreSection {
   productIds?: string[];
   catalogEyebrow?: string;
   catalogTitle?: string;
+}
+
+interface FooterConfig {
+  enabled?: boolean;
+  isOpen?: boolean;
+  openTime?: string;
+  closeTime?: string;
+  openDays?: number[];
+  about?: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  website?: string;
+  address?: string;
+  workingHours?: string;
+  instagram?: string;
+  telegram?: string;
+  linkedin?: string;
+  copyrightText?: string;
 }
 
 function BannerActionLink({
@@ -409,6 +430,7 @@ export default function FlagshipStorePage({
       ? store.storefront_config
       : {};
   const heroCfg = cfg.hero || {};
+  const footerCfg = (cfg.footer || {}) as FooterConfig;
 
   const activeSections: StoreSection[] =
     Array.isArray(cfg.sections) && cfg.sections.length > 0
@@ -429,13 +451,115 @@ export default function FlagshipStorePage({
   const heroBadge = heroCfg.badge?.trim() || 'Verified Flagship Boutique';
   const heroCta = heroCfg.ctaText?.trim() || 'Explore Collection';
   const coverImage =
-  heroCfg.image?.trim() ||
-  store.cover_image_url?.trim() ||
-  store.banner_url?.trim() ||
-  '';
+    heroCfg.image?.trim() ||
+    store.cover_image_url?.trim() ||
+    store.banner_url?.trim() ||
+    '';
 
   const floorLabel = store.floor_code ?? store.floor ?? store.floor_level;
   const unitLabel = store.unit || store.unit_number;
+
+  // Footer formatted links & smart fallbacks
+  const formatSocialUrl = (
+    val: string | undefined,
+    base: string,
+    stripAt = true
+  ) => {
+    if (!val?.trim()) return '';
+    const clean = val.trim();
+    if (/^https?:\/\//i.test(clean)) return clean;
+    const handle = stripAt ? clean.replace(/^@/, '') : clean;
+    return `${base}${handle}`;
+  };
+
+  const instagramUrl = formatSocialUrl(footerCfg.instagram, 'https://instagram.com/');
+  const telegramUrl = formatSocialUrl(footerCfg.telegram, 'https://t.me/');
+  const whatsappClean = footerCfg.whatsapp?.replace(/[^\d+]/g, '') || '';
+  const whatsappUrl = whatsappClean
+    ? `https://wa.me/${whatsappClean.replace(/^\+/, '')}`
+    : '';
+  const websiteUrl = footerCfg.website?.trim()
+    ? /^https?:\/\//i.test(footerCfg.website.trim())
+      ? footerCfg.website.trim()
+      : `https://${footerCfg.website.trim()}`
+    : '';
+  const linkedinUrl = formatSocialUrl(
+    footerCfg.linkedin,
+    'https://linkedin.com/in/',
+    false
+  );
+
+  const hasSocialLinks = Boolean(
+    instagramUrl || telegramUrl || whatsappUrl || linkedinUrl || websiteUrl
+  );
+
+  const footerBio = footerCfg.about?.trim() || store.description?.trim() || '';
+  const footerPhone = footerCfg.phone?.trim() || store.phone?.trim() || '';
+  const footerAddress =
+    footerCfg.address?.trim() ||
+    [
+      mall?.name,
+      floorLabel ? `Floor ${floorLabel}` : null,
+      unitLabel ? `Unit ${unitLabel}` : null,
+    ]
+      .filter(Boolean)
+      .join(' • ');
+
+  // Automatic Open/Closed calculation with manual override
+  const getStoreOpenStatus = () => {
+    if (footerCfg.isOpen === false) {
+      return { isOpen: false, label: 'Closed', sublabel: 'Temporarily closed' };
+    }
+
+    const now = new Date();
+    const currentDay = now.getDay();
+    const openDays = Array.isArray(footerCfg.openDays)
+      ? footerCfg.openDays
+      : [6, 0, 1, 2, 3, 4];
+
+    if (openDays.length > 0 && !openDays.includes(currentDay)) {
+      return { isOpen: false, label: 'Closed', sublabel: 'Closed today' };
+    }
+
+    const parseMinutes = (t?: string) => {
+      if (!t || !t.includes(':')) return null;
+      const [h, m] = t.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    };
+
+    const openMin = parseMinutes(footerCfg.openTime || '10:00');
+    const closeMin = parseMinutes(footerCfg.closeTime || '22:00');
+
+    if (openMin === null || closeMin === null) {
+      return { isOpen: true, label: 'Open Now', sublabel: '' };
+    }
+
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const withinHours =
+      closeMin > openMin
+        ? nowMin >= openMin && nowMin < closeMin
+        : nowMin >= openMin || nowMin < closeMin;
+
+    return withinHours
+      ? {
+          isOpen: true,
+          label: 'Open Now',
+          sublabel: `Until ${footerCfg.closeTime || '22:00'}`,
+        }
+      : {
+          isOpen: false,
+          label: 'Closed',
+          sublabel: `Opens ${footerCfg.openTime || '10:00'}`,
+        };
+  };
+
+  const storeStatus = getStoreOpenStatus();
+  const displayWorkingHours =
+    footerCfg.workingHours?.trim() ||
+    (footerCfg.openTime && footerCfg.closeTime
+      ? `${footerCfg.openTime} – ${footerCfg.closeTime}`
+      : '');
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#f4f3f0] text-[#1a1a1a] selection:bg-black selection:text-white flex flex-col">
@@ -460,9 +584,6 @@ export default function FlagshipStorePage({
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
-            <span className="hidden md:inline text-white/45 uppercase">
-              Official Flagship Storefront
-            </span>
             <button
               type="button"
               onClick={handleCopyLink}
@@ -542,20 +663,20 @@ export default function FlagshipStorePage({
       </header>
 
       {/* 3. Hero Section */}
-<section className="relative w-full min-h-[52vh] sm:min-h-[60vh] bg-[#111111] overflow-hidden flex items-end">
-  {coverImage ? (
-    <motion.div
-      className="absolute inset-0 z-0"
-      initial={{ scale: 1.06, opacity: 0 }}
-      animate={{ scale: 1, opacity: 0.78 }}
-      transition={{ duration: 1.1, ease: 'easeOut' }}
-    >
-      <img src={coverImage} alt={heroTitle} className="w-full h-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-[#f4f3f0]" />
-    </motion.div>
-  ) : (
-    <div className="absolute inset-0 z-0 bg-gradient-to-b from-zinc-900 via-zinc-800/90 to-[#f4f3f0]" />
-  )}
+      <section className="relative w-full min-h-[52vh] sm:min-h-[60vh] bg-[#111111] overflow-hidden flex items-end">
+        {coverImage ? (
+          <motion.div
+            className="absolute inset-0 z-0"
+            initial={{ scale: 1.06, opacity: 0 }}
+            animate={{ scale: 1, opacity: 0.78 }}
+            transition={{ duration: 1.1, ease: 'easeOut' }}
+          >
+            <img src={coverImage} alt={heroTitle} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-[#f4f3f0]" />
+          </motion.div>
+        ) : (
+          <div className="absolute inset-0 z-0 bg-gradient-to-b from-zinc-900 via-zinc-800/90 to-[#f4f3f0]" />
+        )}
 
         <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-24 pb-10 sm:pb-14">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -634,8 +755,17 @@ export default function FlagshipStorePage({
                 <div className="text-[10px] font-mono uppercase tracking-wider text-black/45">
                   Status
                 </div>
-                <div className="text-xs sm:text-sm font-semibold text-emerald-700 mt-1">
-                  Open Now
+                <div
+                  className={`text-xs sm:text-sm font-semibold mt-1 inline-flex items-center gap-1.5 ${
+                    storeStatus.isOpen ? 'text-emerald-700' : 'text-rose-600'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      storeStatus.isOpen ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                    }`}
+                  />
+                  <span>{storeStatus.label}</span>
                 </div>
               </div>
             </motion.div>
@@ -844,11 +974,11 @@ export default function FlagshipStorePage({
                           <div className="flex items-center justify-between pt-1">
                             <div className="flex items-baseline gap-2 tabular-nums">
                               <span className="text-base font-bold">
-                                ${finalPrice.toLocaleString()}
+                                {finalPrice.toLocaleString()} تومان
                               </span>
                               {hasDiscount && (
                                 <span className="text-xs text-white/50 line-through">
-                                  ${base.toLocaleString()}
+                                  {base.toLocaleString()}
                                 </span>
                               )}
                             </div>
@@ -938,27 +1068,27 @@ export default function FlagshipStorePage({
                       </div>
 
                       <div className="hidden lg:flex items-center p-1 rounded-xl bg-[#f4f3f0]">
-  <button
-    type="button"
-    onClick={() => setGridCols(4)}
-    aria-label="4 column grid"
-    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-      gridCols === 4 ? 'bg-white text-black shadow-xs' : 'text-black/45'
-    }`}
-  >
-    <Grid2X2 className="w-4 h-4" />
-  </button>
-  <button
-    type="button"
-    onClick={() => setGridCols(5)}
-    aria-label="Compact grid"
-    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-      gridCols === 5 ? 'bg-white text-black shadow-xs' : 'text-black/45'
-    }`}
-  >
-    <LayoutGrid className="w-4 h-4" />
-  </button>
-</div>
+                        <button
+                          type="button"
+                          onClick={() => setGridCols(4)}
+                          aria-label="4 column grid"
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            gridCols === 4 ? 'bg-white text-black shadow-xs' : 'text-black/45'
+                          }`}
+                        >
+                          <Grid2X2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGridCols(5)}
+                          aria-label="Compact grid"
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            gridCols === 5 ? 'bg-white text-black shadow-xs' : 'text-black/45'
+                          }`}
+                        >
+                          <LayoutGrid className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -1017,93 +1147,89 @@ export default function FlagshipStorePage({
                   </div>
                 ) : (
                   <div
-  className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-5 ${
-    gridCols === 5 ? 'lg:grid-cols-5 xl:grid-cols-6' : 'lg:grid-cols-4'
-  }`}
->
-  {filteredProducts.map((product) => {
-    const thumb = getThumb(product);
-    const { base, finalPrice, hasDiscount, computedPercent } =
-      getPricing(product);
-    const isOutOfStock = product.stock === 0;
-    const isLowStock = product.stock > 0 && product.stock <= 5;
+                    className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-5 ${
+                      gridCols === 5 ? 'lg:grid-cols-5 xl:grid-cols-6' : 'lg:grid-cols-4'
+                    }`}
+                  >
+                    {filteredProducts.map((product) => {
+                      const thumb = getThumb(product);
+                      const { base, finalPrice, hasDiscount, computedPercent } =
+                        getPricing(product);
+                      const isOutOfStock = product.stock === 0;
+                      const isLowStock = product.stock > 0 && product.stock <= 5;
 
-    return (
-      <div key={product.id} className="group flex flex-col">
-        {/* کادر مربعی جمع‌وجور بدون باکس سفید اضافه */}
-        <div className="relative aspect-square w-full rounded-2xl bg-[#e7e5e0] overflow-hidden">
-          <Link href={`/product/${product.id}`} className="block w-full h-full">
-            {thumb ? (
-              <img
-                src={thumb}
-                alt={product.name}
-                className="w-full h-full object-cover mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <Package className="w-7 h-7 text-black/20" />
-              </div>
-            )}
-          </Link>
+                      return (
+                        <div key={product.id} className="group flex flex-col">
+                          <div className="relative aspect-square w-full rounded-2xl bg-[#e7e5e0] overflow-hidden">
+                            <Link href={`/product/${product.id}`} className="block w-full h-full">
+                              {thumb ? (
+                                <img
+                                  src={thumb}
+                                  alt={product.name}
+                                  className="w-full h-full object-cover mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <Package className="w-7 h-7 text-black/20" />
+                                </div>
+                              )}
+                            </Link>
 
-          {/* بج تخفیف و موجودی */}
-          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
-            {hasDiscount && computedPercent > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
-                -{computedPercent}%
-              </span>
-            )}
-            {isLowStock && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/95 text-white text-[10px] font-medium">
-                Only {product.stock} left
-              </span>
-            )}
-          </div>
+                            <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
+                              {hasDiscount && computedPercent > 0 && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
+                                  -{computedPercent}%
+                                </span>
+                              )}
+                              {isLowStock && (
+                                <span className="px-2 py-0.5 rounded-full bg-amber-500/95 text-white text-[10px] font-medium">
+                                  Only {product.stock} left
+                                </span>
+                              )}
+                            </div>
 
-          {/* دکمه جمع‌وجور Quick View هنگام هاور */}
-          <button
-            type="button"
-            onClick={() => setQuickViewProduct(product)}
-            aria-label={`Quick view ${product.name}`}
-            className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-black hover:text-white text-black flex items-center justify-center shadow-sm lg:opacity-0 lg:translate-y-1 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 transition-all cursor-pointer"
-          >
-            <Eye className="w-3.5 h-3.5" />
-          </button>
+                            <button
+                              type="button"
+                              onClick={() => setQuickViewProduct(product)}
+                              aria-label={`Quick view ${product.name}`}
+                              className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-black hover:text-white text-black flex items-center justify-center shadow-sm lg:opacity-0 lg:translate-y-1 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 transition-all cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
 
-          {isOutOfStock && (
-            <div className="absolute inset-0 bg-black/45 flex items-center justify-center pointer-events-none">
-              <span className="px-2.5 py-1 rounded-full bg-white text-black text-[10px] font-mono uppercase tracking-wider font-semibold">
-                Sold Out
-              </span>
-            </div>
-          )}
-        </div>
+                            {isOutOfStock && (
+                              <div className="absolute inset-0 bg-black/45 flex items-center justify-center pointer-events-none">
+                                <span className="px-2.5 py-1 rounded-full bg-white text-black text-[10px] font-mono uppercase tracking-wider font-semibold">
+                                  Sold Out
+                                </span>
+                              </div>
+                            )}
+                          </div>
 
-        {/* عنوان و قیمت زیر کادر مثل صفحه مال */}
-        <Link href={`/product/${product.id}`} className="pt-2.5 space-y-1">
-          <h3 className="text-sm font-semibold text-[#1a1a1a] truncate group-hover:underline underline-offset-4">
-            {product.name}
-          </h3>
+                          <Link href={`/product/${product.id}`} className="pt-2.5 space-y-1">
+                            <h3 className="text-sm font-semibold text-[#1a1a1a] truncate group-hover:underline underline-offset-4">
+                              {product.name}
+                            </h3>
 
-          <div className="flex items-baseline gap-2 flex-wrap tabular-nums">
-            <span
-              className={`text-sm font-bold ${
-                hasDiscount ? 'text-rose-600' : 'text-[#1a1a1a]'
-              }`}
-            >
-              {finalPrice.toLocaleString()} تومان
-            </span>
-            {hasDiscount && (
-              <span className="text-xs text-black/40 line-through">
-                {base.toLocaleString()}
-              </span>
-            )}
-          </div>
-        </Link>
-      </div>
-    );
-  })}
-</div>
+                            <div className="flex items-baseline gap-2 flex-wrap tabular-nums">
+                              <span
+                                className={`text-sm font-bold ${
+                                  hasDiscount ? 'text-rose-600' : 'text-[#1a1a1a]'
+                                }`}
+                              >
+                                {finalPrice.toLocaleString()} تومان
+                              </span>
+                              {hasDiscount && (
+                                <span className="text-xs text-black/40 line-through">
+                                  {base.toLocaleString()}
+                                </span>
+                              )}
+                            </div>
+                          </Link>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </section>
             );
@@ -1112,140 +1238,222 @@ export default function FlagshipStorePage({
           return null;
         })}
 
-        {/* 5. Brand Story & Store Info */}
-        <section
-          id="about-brand"
-          className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4"
-        >
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-black/[0.06] p-6 sm:p-10 flex flex-col justify-between gap-8">
-            <div className="space-y-4">
-              <p className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] text-black/45">
-                About the Brand
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{storeName}</h2>
-              <p className="text-sm sm:text-base text-black/65 leading-relaxed">
-                {store.description ||
-                  `${storeName} is an official verified boutique on MINIMALL, offering curated pieces with guaranteed authenticity and direct fulfillment.`}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-black/[0.07]">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-black shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-semibold">Verified Boutique</div>
-                  <div className="text-[11px] text-black/50 mt-0.5">100% authentic catalog</div>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Truck className="w-5 h-5 text-black shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-semibold">Direct Fulfillment</div>
-                  <div className="text-[11px] text-black/50 mt-0.5">Shipped directly by brand</div>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-black shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-semibold">Secure Checkout</div>
-                  <div className="text-[11px] text-black/50 mt-0.5">Protected online orders</div>
-                </div>
+        {/* 5. Trust Guarantees Strip */}
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+          <div className="bg-white/80 rounded-2xl border border-black/[0.06] p-5 flex items-start gap-3.5">
+            <ShieldCheck className="w-5 h-5 text-black shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-semibold">Verified Boutique</div>
+              <div className="text-[11px] text-black/55 mt-0.5">
+                100% authentic catalog curated directly by {storeName}
               </div>
             </div>
           </div>
-
-          <div className="lg:col-span-5 bg-[#121212] text-white rounded-3xl p-6 sm:p-10 flex flex-col justify-between gap-8">
-            <div className="space-y-5">
-              <p className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] text-white/45">
-                Store Information
-              </p>
-
-              <div className="space-y-4">
-                {mall && (
-                  <div className="flex items-start gap-3">
-                    <Building2 className="w-4 h-4 text-white/60 shrink-0 mt-1" />
-                    <div>
-                      <div className="text-xs text-white/50">Mall Location</div>
-                      <Link
-                        href={`/mall/${mall.id}`}
-                        className="text-sm font-medium hover:underline inline-flex items-center gap-1 mt-0.5"
-                      >
-                        <span>{mall.name}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-
-                {(floorLabel || unitLabel) && (
-                  <div className="flex items-start gap-3">
-                    <MapPin className="w-4 h-4 text-white/60 shrink-0 mt-1" />
-                    <div>
-                      <div className="text-xs text-white/50">Suite & Floor</div>
-                      <div className="text-sm font-medium mt-0.5">
-                        {floorLabel ? `Floor ${floorLabel}` : ''}
-                        {floorLabel && unitLabel ? ' • ' : ''}
-                        {unitLabel ? `Unit ${unitLabel}` : ''}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {store.phone && (
-                  <div className="flex items-start gap-3">
-                    <Phone className="w-4 h-4 text-white/60 shrink-0 mt-1" />
-                    <div>
-                      <div className="text-xs text-white/50">Direct Line</div>
-                      <a
-                        href={`tel:${store.phone}`}
-                        className="text-sm font-medium hover:underline block mt-0.5"
-                        dir="ltr"
-                      >
-                        {store.phone}
-                      </a>
-                    </div>
-                  </div>
-                )}
+          <div className="bg-white/80 rounded-2xl border border-black/[0.06] p-5 flex items-start gap-3.5">
+            <Truck className="w-5 h-5 text-black shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-semibold">Direct Fulfillment</div>
+              <div className="text-[11px] text-black/55 mt-0.5">
+                Packaged and dispatched directly from the flagship store
               </div>
             </div>
-
-            <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="px-4 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-mono uppercase tracking-widest font-semibold transition-colors cursor-pointer"
-              >
-                {copied ? 'Link Copied!' : 'Copy Official Link'}
-              </button>
-              {mall && (
-                <Link
-                  href={`/mall/${mall.id}`}
-                  className="text-xs font-mono uppercase tracking-widest text-white/70 hover:text-white inline-flex items-center gap-1"
-                >
-                  <span>Visit Mall</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              )}
+          </div>
+          <div className="bg-white/80 rounded-2xl border border-black/[0.06] p-5 flex items-start gap-3.5">
+            <CheckCircle2 className="w-5 h-5 text-black shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-semibold">Protected Checkout</div>
+              <div className="text-[11px] text-black/55 mt-0.5">
+                Secure online ordering powered by MINIMALL
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* 6. Brand Footer */}
-      <footer className="w-full border-t border-black/10 bg-[#eceae5]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-black/55">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-black">{storeName}</span>
-            <span>•</span>
-            <span>© {new Date().getFullYear()} All rights reserved.</span>
+      {/* 6. Storefront Professional Footer */}
+      <footer
+        id="about-brand"
+        className="scroll-mt-20 mt-10 bg-[#111111] text-[#f4f3f0] border-t border-white/10"
+      >
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+            {/* Column 1: Brand Identity + Logo + Bio */}
+            <div className="lg:col-span-5 space-y-5">
+              <div className="flex items-center gap-3.5">
+                {store.logo_url ? (
+                  <div className="w-12 h-12 rounded-2xl bg-white p-1.5 overflow-hidden shrink-0">
+                    <img
+                      src={store.logo_url}
+                      alt={storeName}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-lg font-bold shrink-0">
+                    {storeName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <div className="text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
+                    <span>{storeName}</span>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  </div>
+                  {(store.tagline || store.category) && (
+                    <div className="text-[11px] font-mono uppercase tracking-widest text-white/50">
+                      {store.tagline || store.category}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {footerBio && (
+                <p className="text-sm text-white/65 leading-relaxed max-w-md">
+                  {footerBio}
+                </p>
+              )}
+            </div>
+
+            {/* Column 2: Contact & Location */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/45">
+                Contact & Visit
+              </div>
+
+              <ul className="space-y-3 text-sm text-white/75">
+                {footerAddress && (
+                  <li className="flex items-start gap-3">
+                    <MapPin className="w-4 h-4 text-white/45 mt-0.5 shrink-0" />
+                    <span>{footerAddress}</span>
+                  </li>
+                )}
+
+                {footerPhone && (
+                  <li className="flex items-center gap-3">
+                    <Phone className="w-4 h-4 text-white/45 shrink-0" />
+                    <a
+                      href={`tel:${footerPhone}`}
+                      className="hover:text-white transition-colors"
+                      dir="ltr"
+                    >
+                      {footerPhone}
+                    </a>
+                  </li>
+                )}
+
+                {footerCfg.email?.trim() && (
+                  <li className="flex items-center gap-3">
+                    <Mail className="w-4 h-4 text-white/45 shrink-0" />
+                    <a
+                      href={`mailto:${footerCfg.email.trim()}`}
+                      className="hover:text-white transition-colors"
+                      dir="ltr"
+                    >
+                      {footerCfg.email.trim()}
+                    </a>
+                  </li>
+                )}
+
+                {(displayWorkingHours || footerCfg.isOpen === false) && (
+                  <li className="flex items-start gap-3">
+                    <Clock className="w-4 h-4 text-white/45 mt-0.5 shrink-0" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {displayWorkingHours && <span>{displayWorkingHours}</span>}
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase font-semibold ${
+                          storeStatus.isOpen
+                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
+                            : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                        }`}
+                      >
+                        {storeStatus.label}
+                      </span>
+                    </div>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* Column 3: Social Media & Links (Only rendered if configured) */}
+            {hasSocialLinks && (
+              <div className="lg:col-span-3 space-y-4">
+                <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/45">
+                  Social & Connect
+                </div>
+
+                <div className="flex flex-wrap gap-2.5">
+                  {instagramUrl && (
+                    <a
+                      href={instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>Instagram</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {telegramUrl && (
+                    <a
+                      href={telegramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>Telegram</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {whatsappUrl && (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>WhatsApp</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {linkedinUrl && (
+                    <a
+                      href={linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>LinkedIn</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {websiteUrl && (
+                    <a
+                      href={websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Website</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
-          <Link
-            href="/"
-            className="font-mono text-[11px] uppercase tracking-[0.2em] text-black/50 hover:text-black transition-colors"
-          >
-            Powered by <strong className="text-black">MINIMALL</strong>
-          </Link>
+          {/* Bottom Copyright Bar */}
+          <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/45">
+            <div>
+              {footerCfg.copyrightText?.trim() ||
+                `© ${new Date().getFullYear()} ${storeName}. All rights reserved.`}
+            </div>
+            <Link
+              href="/"
+              className="font-mono uppercase tracking-widest text-[10px] hover:text-white transition-colors"
+            >
+              Powered by <span className="text-white/85 font-semibold">MINIMALL</span>
+            </Link>
+          </div>
         </div>
       </footer>
 
@@ -1304,10 +1512,12 @@ export default function FlagshipStorePage({
                     const { base, finalPrice, hasDiscount } = getPricing(quickViewProduct);
                     return (
                       <div className="flex items-baseline gap-2.5 tabular-nums">
-                        <span className="text-xl font-bold">${finalPrice.toLocaleString()}</span>
+                        <span className="text-xl font-bold">
+                          {finalPrice.toLocaleString()} تومان
+                        </span>
                         {hasDiscount && (
                           <span className="text-sm text-black/40 line-through">
-                            ${base.toLocaleString()}
+                            {base.toLocaleString()}
                           </span>
                         )}
                       </div>

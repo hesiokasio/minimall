@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
 import { createClient } from '../../../../utils/supabase/client';
+import { getStoreOpenStatus } from '../../../../utils/storeStatus';
 
 import FloorSection from '../../../../components/sections/FloorSection';
 import FloorPortal from '../../../../components/sections/FloorPortal';
@@ -92,6 +93,7 @@ export default function MallInterior({ params }: { params: Promise<{ id: string 
               name: store.name || store.brand_name || 'بدون نام',
               tagline: store.category || store.tagline || '',
               logo: store.logo_url || store.cover_image_url || null,
+              status: getStoreOpenStatus(store.storefront_config?.footer),
               products: (store.products || [])
                 .filter((p: any) => p.is_published !== false && p.status !== 'inactive')
                 .map((p: any) => ({

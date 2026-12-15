@@ -16,6 +16,9 @@ import {
 import { createClient } from '../../../../utils/supabase/client';
 import {
   DEFAULT_CONFIG,
+  DEFAULT_FOOTER,
+  FooterConfig,
+  FooterModal,
   HeroConfig,
   HeroModal,
   SECTION_TYPES,
@@ -36,6 +39,7 @@ export default function VendorHomePageBuilder() {
 
   const [isHeroModalOpen, setIsHeroModalOpen] = useState(false);
   const [isSectionModalOpen, setIsSectionModalOpen] = useState(false);
+  const [isFooterModalOpen, setIsFooterModalOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<StoreSection | null>(null);
 
   useEffect(() => {
@@ -156,6 +160,27 @@ export default function VendorHomePageBuilder() {
     setIsSectionModalOpen(false);
   };
 
+  const handleSaveFooter = async (footer: FooterConfig) => {
+    const currentFooter = (config.footer || DEFAULT_FOOTER) as FooterConfig &
+      Record<string, any>;
+
+    const mergedFooter: FooterConfig = {
+      ...currentFooter,
+      ...footer,
+      // حفظ تنظیمات عملیاتی که در Store Settings مدیریت می‌شوند
+      ...(currentFooter.isOpen !== undefined ? { isOpen: currentFooter.isOpen } : {}),
+      ...(currentFooter.openTime !== undefined ? { openTime: currentFooter.openTime } : {}),
+      ...(currentFooter.closeTime !== undefined ? { closeTime: currentFooter.closeTime } : {}),
+      ...(currentFooter.openDays !== undefined ? { openDays: currentFooter.openDays } : {}),
+      ...(currentFooter.workingHours !== undefined
+        ? { workingHours: currentFooter.workingHours }
+        : {}),
+    };
+
+    await persistConfig({ ...config, footer: mergedFooter });
+    setIsFooterModalOpen(false);
+  };
+
   const publishedCount = config.sections.filter((s) => s.enabled).length;
 
   return (
@@ -180,7 +205,7 @@ export default function VendorHomePageBuilder() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
           {storeId && (
             <Link
               href={`/store/${storeId}`}
@@ -444,6 +469,43 @@ export default function VendorHomePageBuilder() {
                 </div>
               );
             })}
+
+            {/* Pinned Footer Row */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 md:gap-4 p-4 bg-zinc-50/60">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-zinc-900 text-white text-[9px] font-bold tracking-wider shrink-0">
+                  END
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-zinc-900 text-sm flex flex-wrap items-center gap-2">
+                    <span className="truncate">Storefront Footer</span>
+                    <span className="px-1.5 py-0.5 rounded bg-zinc-200/80 text-zinc-700 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                      Pinned
+                    </span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-zinc-500 mt-0.5 truncate">
+                    {[
+                      config.footer?.instagram,
+                      config.footer?.telegram,
+                      config.footer?.whatsapp,
+                    ]
+                      .filter(Boolean)
+                      .join(' • ') || 'Social Links & Footer Content'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end pt-2 md:pt-0 border-t border-zinc-200/60 md:border-t-0 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsFooterModalOpen(true)}
+                  className="h-9 md:h-auto px-3.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:text-zinc-900 hover:bg-zinc-50 transition-colors inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Footer</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -467,6 +529,14 @@ export default function VendorHomePageBuilder() {
         onClose={() => setIsSectionModalOpen(false)}
         onSave={handleSaveSection}
         editData={editingSection}
+      />
+
+      <FooterModal
+        isOpen={isFooterModalOpen}
+        initialFooter={config.footer || DEFAULT_FOOTER}
+        storeName={storeName}
+        onClose={() => setIsFooterModalOpen(false)}
+        onSave={handleSaveFooter}
       />
     </div>
   );

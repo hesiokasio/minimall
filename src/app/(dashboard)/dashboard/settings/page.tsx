@@ -13,13 +13,43 @@ import {
   Loader2,
   MapPin,
   Trash2,
+  Clock,
 } from 'lucide-react';
 import { createClient } from '../../../../utils/supabase/client';
+import { getStoreOpenStatus } from '../../../../utils/storeStatus';
 
 interface MallFloor {
   code: string;
   title: string;
   type?: 'retail' | 'food_court';
+}
+
+const WEEK_DAYS = [
+  { day: 6, short: 'Sat' },
+  { day: 0, short: 'Sun' },
+  { day: 1, short: 'Mon' },
+  { day: 2, short: 'Tue' },
+  { day: 3, short: 'Wed' },
+  { day: 4, short: 'Thu' },
+  { day: 5, short: 'Fri' },
+] as const;
+
+function buildWorkingHoursLabel(openDays: number[], openTime: string, closeTime: string) {
+  const timeRange = `${openTime || '10:00'} – ${closeTime || '22:00'}`;
+  if (!openDays.length) return 'Closed';
+
+  const ordered = WEEK_DAYS.filter((d) => openDays.includes(d.day));
+  if (ordered.length === 7) return `Every day: ${timeRange}`;
+
+  // بررسی پیوسته بودن روزها (مثل شنبه تا پنج‌شنبه)
+  const indices = ordered.map((d) => WEEK_DAYS.findIndex((w) => w.day === d.day));
+  const isContiguous = indices.every((val, i) => i === 0 || val === indices[i - 1] + 1);
+
+  if (isContiguous && ordered.length >= 3) {
+    return `${ordered[0].short} – ${ordered[ordered.length - 1].short}: ${timeRange}`;
+  }
+
+  return `${ordered.map((d) => d.short).join(', ')}: ${timeRange}`;
 }
 
 export default function SellerSettingsPage() {
@@ -34,6 +64,7 @@ export default function SellerSettingsPage() {
 
   const [storeId, setStoreId] = useState<string | null>(null);
   const [malls, setMalls] = useState<any[]>([]);
+  const [storefrontConfig, setStorefrontConfig] = useState<any>({});
 
   const [storeForm, setStoreForm] = useState({
     storeName: '',
@@ -44,6 +75,13 @@ export default function SellerSettingsPage() {
     mall_id: '',
     floor: '',
     unit_number: '',
+  });
+
+  const [hoursForm, setHoursForm] = useState({
+    isOpen: true,
+    openTime: '10:00',
+    closeTime: '22:00',
+    openDays: [6, 0, 1, 2, 3, 4] as number[],
   });
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -100,6 +138,17 @@ export default function SellerSettingsPage() {
 
     if (data) {
       setStoreId(data.id);
+      setStorefrontConfig(data.storefront_config || {});
+
+      const footerCfg = data.storefront_config?.footer || {};
+      setHoursForm({
+        isOpen: footerCfg.isOpen !== false,
+        openTime: footerCfg.openTime || '10:00',
+        closeTime: footerCfg.closeTime || '22:00',
+        openDays: Array.isArray(footerCfg.openDays)
+          ? footerCfg.openDays
+          : [6, 0, 1, 2, 3, 4],
+      });
 
       const resolvedFloor = data.floor_level
         ? String(data.floor_level)
@@ -162,6 +211,35 @@ export default function SellerSettingsPage() {
     return [];
   }, [malls, storeForm.mall_id]);
 
+  const generatedHoursLabel = useMemo(
+    () => buildWorkingHoursLabel(hoursForm.openDays, hoursForm.openTime, hoursForm.closeTime),
+    [hoursForm.openDays, hoursForm.openTime, hoursForm.closeTime]
+  );
+
+  const liveStatusPreview = useMemo(
+    () =>
+      getStoreOpenStatus({
+        isOpen: hoursForm.isOpen,
+        openTime: hoursForm.openTime,
+        closeTime: hoursForm.closeTime,
+        openDays: hoursForm.openDays,
+        workingHours: generatedHoursLabel,
+      }),
+    [hoursForm, generatedHoursLabel]
+  );
+
+  const toggleOpenDay = (day: number) => {
+    setHoursForm((prev) => {
+      const exists = prev.openDays.includes(day);
+      return {
+        ...prev,
+        openDays: exists
+          ? prev.openDays.filter((d) => d !== day)
+          : [...prev.openDays, day],
+      };
+    });
+  };
+
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
@@ -220,6 +298,18 @@ export default function SellerSettingsPage() {
             : Number(storeForm.floor);
       const numericFloor = parsedFloor !== null && !Number.isNaN(parsedFloor) ? parsedFloor : null;
 
+      const updatedStorefrontConfig = {
+        ...(storefrontConfig || {}),
+        footer: {
+          ...(storefrontConfig?.footer || {}),
+          isOpen: hoursForm.isOpen,
+          openTime: hoursForm.openTime,
+          closeTime: hoursForm.closeTime,
+          openDays: hoursForm.openDays,
+          workingHours: generatedHoursLabel,
+        },
+      };
+
       const { error: updateError } = await supabase
         .from('stores')
         .update({
@@ -236,6 +326,7 @@ export default function SellerSettingsPage() {
           floor: numericFloor,
           floor_level: storeForm.floor || null,
           unit_number: storeForm.unit_number,
+          storefront_config: updatedStorefrontConfig,
           status: 'active',
         })
         .eq('id', storeId);
@@ -271,7 +362,7 @@ export default function SellerSettingsPage() {
         <div>
           <h1 className="text-lg sm:text-2xl font-bold text-zinc-900 tracking-tight">Settings</h1>
           <p className="text-xs sm:text-sm text-zinc-500 mt-1">
-            Manage your store details, public profile, and account security.
+            Manage your store details, operating hours, public profile, and account security.
           </p>
         </div>
 
@@ -479,7 +570,128 @@ export default function SellerSettingsPage() {
                   </div>
                 </div>
 
-                <div>
+                {/* Operating Hours & Availability */}
+                <div className="pt-5 border-t border-zinc-100 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-zinc-400" />
+                      <h3 className="text-sm font-bold text-zinc-900">
+                        Operating Hours & Availability
+                      </h3>
+                    </div>
+
+                    {/* Live Customer Preview Badge */}
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono uppercase font-semibold border ${
+                        liveStatusPreview.isOpen
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          liveStatusPreview.isOpen
+                            ? 'bg-emerald-500 animate-pulse'
+                            : 'bg-rose-500'
+                        }`}
+                      />
+                      <span>{liveStatusPreview.label}</span>
+                      {liveStatusPreview.sublabel && (
+                        <span className="opacity-70 normal-case font-sans">
+                          • {liveStatusPreview.sublabel}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Manual Status Toggle */}
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-zinc-200/80 bg-zinc-50/70">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-zinc-900">
+                        Store Availability (Manual Override)
+                      </p>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">
+                        Turn off to temporarily mark your store as closed regardless of schedule.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={hoursForm.isOpen}
+                      onClick={() =>
+                        setHoursForm((prev) => ({ ...prev, isOpen: !prev.isOpen }))
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
+                        hoursForm.isOpen ? 'bg-emerald-500' : 'bg-rose-400'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${
+                          hoursForm.isOpen ? 'translate-x-5.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Working Days */}
+                  <div>
+                    <label className={labelClass}>Working Days</label>
+                    <div className="flex flex-wrap gap-2">
+                      {WEEK_DAYS.map(({ day, short }) => {
+                        const active = hoursForm.openDays.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => toggleOpenDay(day)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-zinc-900 text-white border-zinc-900'
+                                : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
+                            }`}
+                          >
+                            {short}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Open / Close Times */}
+                  <div className="grid grid-cols-2 gap-3.5 sm:gap-5">
+                    <div>
+                      <label className={labelClass}>Opening Time (Tehran)</label>
+                      <input
+                        type="time"
+                        value={hoursForm.openTime}
+                        onChange={(e) =>
+                          setHoursForm((prev) => ({ ...prev, openTime: e.target.value }))
+                        }
+                        className={inputClass}
+                        dir="ltr"
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Closing Time (Tehran)</label>
+                      <input
+                        type="time"
+                        value={hoursForm.closeTime}
+                        onChange={(e) =>
+                          setHoursForm((prev) => ({ ...prev, closeTime: e.target.value }))
+                        }
+                        className={inputClass}
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-zinc-500">
+                    Displayed to customers:{' '}
+                    <span className="font-semibold text-zinc-700">{generatedHoursLabel}</span>
+                  </p>
+                </div>
+
+                <div className="pt-2">
                   <label className={labelClass}>Store Description</label>
                   <textarea
                     rows={4}

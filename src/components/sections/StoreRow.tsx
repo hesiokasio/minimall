@@ -3,12 +3,19 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowRight, Plus, Image as ImageIcon, Store as StoreIcon } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Plus,
+  Image as ImageIcon,
+  Store as StoreIcon,
+} from 'lucide-react';
 import { Store, Product } from '../../types';
 import { useCart } from '../../context/CartContext';
+import { StoreStatusResult } from '../../utils/storeStatus';
 
 interface StoreRowProps {
-  store: Store;
+  store: Store & { status?: StoreStatusResult };
 }
 
 function ProductCard({
@@ -160,6 +167,8 @@ export default function StoreRow({ store }: StoreRowProps) {
     };
   }, [store]);
 
+  const status = store.status;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -170,25 +179,54 @@ export default function StoreRow({ store }: StoreRowProps) {
     >
       {/* هدر فشرده و شیک فروشگاه */}
       <div className="mb-3 pr-4 sm:pr-6 md:pr-12 lg:pr-20 flex justify-between items-center gap-3">
-        <Link href={`/store/${store.id}`} className="flex items-center gap-3 group min-w-0">
-          {store.logo ? (
-            <img
-              src={store.logo}
-              alt={store.name}
-              className="h-7 md:h-9 w-auto object-contain mix-blend-multiply shrink-0"
-              draggable={false}
-            />
-          ) : (
-            <div className="flex flex-col justify-center min-w-0">
-              <h3 className="text-base md:text-xl font-bold uppercase tracking-tighter text-black leading-none mb-1.5 truncate group-hover:opacity-75 transition-opacity">
-                {store.name}
-              </h3>
-              <p className="text-black/45 text-[8px] md:text-[8.5px] tracking-[0.2em] uppercase leading-none truncate">
-                {store.tagline || 'Verified Store'}
-              </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+          <Link href={`/store/${store.id}`} className="flex items-center gap-3 group min-w-0">
+            {store.logo ? (
+              <img
+                src={store.logo}
+                alt={store.name}
+                className="h-7 md:h-9 w-auto object-contain mix-blend-multiply shrink-0"
+                draggable={false}
+              />
+            ) : (
+              <div className="flex flex-col justify-center min-w-0">
+                <h3 className="text-base md:text-xl font-bold uppercase tracking-tighter text-black leading-none mb-1.5 truncate group-hover:opacity-75 transition-opacity">
+                  {store.name}
+                </h3>
+                <p className="text-black/45 text-[8px] md:text-[8.5px] tracking-[0.2em] uppercase leading-none truncate">
+                  {store.tagline || 'Verified Store'}
+                </p>
+              </div>
+            )}
+          </Link>
+
+          {/* وضعیت باز/بسته بودن و ساعت کاری کنار اسم و لوگو */}
+          {status && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-mono uppercase font-semibold border shrink-0 ${
+                  status.isOpen
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                    : 'bg-rose-50 text-rose-700 border-rose-200/80'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    status.isOpen ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                  }`}
+                />
+                <span>{status.label}</span>
+              </span>
+
+              {status.hoursText && (
+                <span className="inline-flex items-center gap-1 text-[10px] md:text-[11px] text-black/50 font-medium truncate">
+                  <Clock className="w-3 h-3 text-black/35 shrink-0" />
+                  <span className="truncate">{status.hoursText}</span>
+                </span>
+              )}
             </div>
           )}
-        </Link>
+        </div>
 
         <Link
           href={`/store/${store.id}`}

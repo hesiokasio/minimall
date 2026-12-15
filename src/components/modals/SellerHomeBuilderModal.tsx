@@ -57,9 +57,29 @@ export interface HeroConfig {
   ctaText: string;
 }
 
+export interface FooterConfig {
+  enabled: boolean;
+  isOpen: boolean;
+  openTime: string;
+  closeTime: string;
+  openDays: number[]; // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+  about: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  website: string;
+  address: string;
+  workingHours: string;
+  instagram: string;
+  telegram: string;
+  linkedin: string;
+  copyrightText: string;
+}
+
 export interface StorefrontConfig {
   hero: HeroConfig;
   sections: StoreSection[];
+  footer?: FooterConfig;
 }
 
 export const SECTION_TYPES: {
@@ -85,6 +105,25 @@ export const createEmptyBanner = (overrides?: Partial<BannerItem>): BannerItem =
   ...overrides,
 });
 
+export const DEFAULT_FOOTER: FooterConfig = {
+  enabled: true,
+  isOpen: true,
+  openTime: '10:00',
+  closeTime: '22:00',
+  openDays: [6, 0, 1, 2, 3, 4], // شنبه تا پنج‌شنبه
+  about: '',
+  phone: '',
+  whatsapp: '',
+  email: '',
+  website: '',
+  address: '',
+  workingHours: 'Sat – Thu: 10:00 – 22:00',
+  instagram: '',
+  telegram: '',
+  linkedin: '',
+  copyrightText: '',
+};
+
 export const DEFAULT_CONFIG: StorefrontConfig = {
   hero: {
     image: '',
@@ -103,6 +142,7 @@ export const DEFAULT_CONFIG: StorefrontConfig = {
       catalogTitle: 'All Products',
     },
   ],
+  footer: DEFAULT_FOOTER,
 };
 
 export function normalizeConfig(raw: any, fallbackCover?: string): StorefrontConfig {
@@ -127,6 +167,14 @@ export function normalizeConfig(raw: any, fallbackCover?: string): StorefrontCon
         },
       ];
 
+  const mergedFooter: FooterConfig = {
+    ...DEFAULT_FOOTER,
+    ...(cfg.footer || {}),
+    openDays: Array.isArray(cfg.footer?.openDays)
+      ? cfg.footer.openDays
+      : DEFAULT_FOOTER.openDays,
+  };
+
   return {
     hero: {
       ...DEFAULT_CONFIG.hero,
@@ -134,6 +182,7 @@ export function normalizeConfig(raw: any, fallbackCover?: string): StorefrontCon
       image: cfg.hero?.image || fallbackCover || '',
     },
     sections: finalSections,
+    footer: mergedFooter,
   };
 }
 
@@ -971,6 +1020,219 @@ export function SectionModal({
             ) : (
               'Add Section'
             )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------
+   FOOTER MODAL (Bottom Sheet در موبایل + موشن نرم استاندارد)
+--------------------------------------------------------- */
+export function FooterModal({
+  isOpen,
+  initialFooter,
+  storeName,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  initialFooter: FooterConfig;
+  storeName: string;
+  onClose: () => void;
+  onSave: (footer: FooterConfig) => Promise<void>;
+}) {
+  const [footer, setFooter] = useState<FooterConfig>({
+    ...DEFAULT_FOOTER,
+    ...initialFooter,
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFooter({
+        ...DEFAULT_FOOTER,
+        ...initialFooter,
+        openDays: Array.isArray(initialFooter?.openDays)
+          ? initialFooter.openDays
+          : DEFAULT_FOOTER.openDays,
+      });
+    }
+  }, [isOpen, initialFooter]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    await onSave(footer);
+    setIsSubmitting(false);
+  };
+
+  const inputClass =
+    'w-full h-10 sm:h-[38px] px-3 border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-900 text-sm sm:text-[13px] bg-white';
+  const labelClass = 'block text-xs font-medium text-zinc-700 mb-1.5';
+
+  return (
+    <div
+      aria-hidden={!isOpen}
+      className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-300 ${
+        isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+      }`}
+      onClick={() => !isSubmitting && onClose()}
+    >
+      <div
+        className={`w-full max-w-xl bg-white rounded-t-2xl sm:rounded-2xl border border-zinc-200 shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[90vh] overflow-hidden transform transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          isOpen
+            ? 'translate-y-0 sm:scale-100 sm:opacity-100'
+            : 'translate-y-full sm:translate-y-4 sm:scale-95 sm:opacity-0'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-white shrink-0">
+          <div className="w-10 h-1 rounded-full bg-zinc-200" />
+        </div>
+
+        <div className="px-5 sm:px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-white shrink-0">
+          <div>
+            <h2 className="text-sm sm:text-base font-semibold text-zinc-900">
+              Edit Storefront Footer
+            </h2>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              Logo, bio, phone, address, and operating hours sync automatically from Store Settings.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            aria-label="Close modal"
+            className="p-2 -mr-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+          <form id="footer-form" onSubmit={handleSubmit} className="space-y-5 text-sm">
+            {/* Digital Support Channels */}
+            <div className="space-y-3.5">
+              <div className="text-xs font-semibold text-zinc-900 uppercase tracking-wider">
+                Support Channels
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={labelClass}>WhatsApp Number</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +989120000000"
+                    value={footer.whatsapp}
+                    onChange={(e) => setFooter({ ...footer, whatsapp: e.target.value })}
+                    className={inputClass}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Support Email</label>
+                  <input
+                    type="email"
+                    placeholder="hello@yourbrand.com"
+                    value={footer.email}
+                    onChange={(e) => setFooter({ ...footer, email: e.target.value })}
+                    className={inputClass}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Social Links */}
+            <div className="border-t border-zinc-100 pt-4 space-y-3.5">
+              <div className="text-xs font-semibold text-zinc-900 uppercase tracking-wider">
+                Social Media & Website
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={labelClass}>Instagram (Username or URL)</label>
+                  <input
+                    type="text"
+                    placeholder="@yourbrand or https://instagram.com/..."
+                    value={footer.instagram}
+                    onChange={(e) => setFooter({ ...footer, instagram: e.target.value })}
+                    className={inputClass}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Telegram (Username or URL)</label>
+                  <input
+                    type="text"
+                    placeholder="@yourchannel or https://t.me/..."
+                    value={footer.telegram}
+                    onChange={(e) => setFooter({ ...footer, telegram: e.target.value })}
+                    className={inputClass}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={labelClass}>Website URL</label>
+                  <input
+                    type="text"
+                    placeholder="https://yourbrand.com"
+                    value={footer.website}
+                    onChange={(e) => setFooter({ ...footer, website: e.target.value })}
+                    className={inputClass}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>LinkedIn URL</label>
+                  <input
+                    type="text"
+                    placeholder="https://linkedin.com/company/..."
+                    value={footer.linkedin}
+                    onChange={(e) => setFooter({ ...footer, linkedin: e.target.value })}
+                    className={inputClass}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Copyright */}
+            <div className="border-t border-zinc-100 pt-4">
+              <label className={labelClass}>Custom Copyright Text (Optional)</label>
+              <input
+                type="text"
+                placeholder={`© ${new Date().getFullYear()} ${storeName || 'Your Store'}. All rights reserved.`}
+                value={footer.copyrightText}
+                onChange={(e) => setFooter({ ...footer, copyrightText: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+          </form>
+        </div>
+
+        <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-zinc-100 bg-zinc-50/70 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto h-10 sm:h-auto px-4 py-2 rounded-xl sm:rounded-lg bg-white border border-zinc-200 text-xs sm:text-[13px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="footer-form"
+            disabled={isSubmitting}
+            className="w-full sm:w-auto h-11 sm:h-auto px-5 py-2 rounded-xl sm:rounded-lg bg-zinc-900 text-white text-xs sm:text-[13px] font-medium hover:bg-zinc-800 inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+          >
+            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Footer'}
           </button>
         </div>
       </div>
